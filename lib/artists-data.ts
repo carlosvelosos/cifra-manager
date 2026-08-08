@@ -619,6 +619,10 @@ export const artistsData: Artist[] = [
       {
         "title": "Lucidez",
         "href": "/artists/fundo-de-quintal/lucidez"
+      },
+      {
+        "title": "Vai La Vai La",
+        "href": "/artists/fundo-de-quintal/vai-la-vai-la"
       }
     ]
   },
@@ -777,6 +781,10 @@ export const artistsData: Artist[] = [
       {
         "title": "Grades Do Coracao",
         "href": "/artists/revelacao/grades-do-coracao"
+      },
+      {
+        "title": "Insensato Destino",
+        "href": "/artists/revelacao/insensato-destino"
       },
       {
         "title": "Novos Tempos",
@@ -1138,6 +1146,21 @@ export const artistsData: Artist[] = [
     ]
   },
   {
+    "id": "leci-brandao",
+    "name": "Leci Brandao",
+    "href": "/artists/leci-brandao",
+    "songs": [
+      {
+        "title": "Isso Fundo De Quintal",
+        "href": "/artists/leci-brandao/isso-fundo-de-quintal"
+      },
+      {
+        "title": "Ze Do Caroco",
+        "href": "/artists/leci-brandao/ze-do-caroco"
+      }
+    ]
+  },
+  {
     "id": "legiao-urbana",
     "name": "Legiao Urbana",
     "href": "/artists/legiao-urbana",
@@ -1165,6 +1188,17 @@ export const artistsData: Artist[] = [
       {
         "title": "Tempo Perdido",
         "href": "/artists/legiao-urbana/tempo-perdido"
+      }
+    ]
+  },
+  {
+    "id": "leo-santana",
+    "name": "Leo Santana",
+    "href": "/artists/leo-santana",
+    "songs": [
+      {
+        "title": "Zona De Perigo",
+        "href": "/artists/leo-santana/zona-de-perigo"
       }
     ]
   },
@@ -1482,6 +1516,17 @@ export const artistsData: Artist[] = [
       {
         "title": "Marrom Bombom",
         "href": "/artists/os-morenos/marrom-bombom"
+      }
+    ]
+  },
+  {
+    "id": "os-novos-baianos",
+    "name": "Os Novos Baianos",
+    "href": "/artists/os-novos-baianos",
+    "songs": [
+      {
+        "title": "Brasil Pandeiro",
+        "href": "/artists/os-novos-baianos/brasil-pandeiro"
       }
     ]
   },
