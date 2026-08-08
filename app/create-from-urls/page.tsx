@@ -132,7 +132,10 @@ export default function CreateFromUrlsPage() {
       const finalMessage = `[DEV MONITOR] ${message} | ${summary}`;
 
       if (shouldLogMonitorEvent()) {
-        appendLogRef.current?.(finalMessage, "monitor", details);
+        // Keep monitor output in the browser console only.
+        // Writing every monitor event into React state can create noisy rerenders
+        // while inspecting tight request loops.
+        logToConsole("monitor", finalMessage, details);
       }
     };
 
@@ -226,11 +229,11 @@ export default function CreateFromUrlsPage() {
         }
         monitorLog(`fetch:start method=${method} url=${rawUrl}`);
 
-        if (isCreateFromUrlsRequest && !isRsc) {
+        if (isCreateFromUrlsRequest) {
           const caller = captureCallerSummary();
           if (caller.shouldLog) {
             monitorLog(
-              `fetch:caller method=${method} url=${rawUrl} signatureCount=${caller.count}`,
+              `fetch:caller method=${method} url=${rawUrl} isRsc=${isRsc ? "yes" : "no"} signatureCount=${caller.count}`,
               {
                 signature: caller.signature,
                 stackPreview: caller.stackPreview,
@@ -295,11 +298,11 @@ export default function CreateFromUrlsPage() {
           `xhr:start method=${method} url=${url}${body ? ` bodyType=${typeof body}` : ""}`,
         );
 
-        if (isCreateFromUrlsRequest && !isRsc) {
+        if (isCreateFromUrlsRequest) {
           const caller = captureCallerSummary();
           if (caller.shouldLog) {
             monitorLog(
-              `xhr:caller method=${method} url=${url} signatureCount=${caller.count}`,
+              `xhr:caller method=${method} url=${url} isRsc=${isRsc ? "yes" : "no"} signatureCount=${caller.count}`,
               {
                 signature: caller.signature,
                 stackPreview: caller.stackPreview,
