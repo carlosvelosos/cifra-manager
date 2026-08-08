@@ -34,6 +34,30 @@ interface ProcessedUrl {
   suggestions?: string[];
 }
 
+function createOperationId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function getOperationId(request: NextRequest, prefix: string): string {
+  const headerValue = request.headers
+    .get("x-create-from-urls-operation-id")
+    ?.trim();
+
+  return headerValue || createOperationId(prefix);
+}
+
+function createServerLogger(scope: string, operationId: string) {
+  return (message: string, details?: unknown) => {
+    const prefix = `[create-from-urls][server][${scope}][${operationId}]`;
+    if (details !== undefined) {
+      console.log(prefix, message, details);
+      return;
+    }
+
+    console.log(prefix, message);
+  };
+}
+
 /**
  * Fetch HTML content from a URL using undici-based fetch (HTTP/2, better TLS fingerprint)
  */
@@ -307,9 +331,16 @@ async function processUrl(
 }
 
 export async function POST(request: NextRequest) {
+  const operationId = getOperationId(request, "process");
+  const serverLog = createServerLogger("process-urls", operationId);
+
   try {
+    serverLog("Incoming request");
     const body = await request.json();
     const { urls } = body;
+    serverLog("Parsed request body", {
+      urlCount: Array.isArray(urls) ? urls.length : 0,
+    });
 
     if (!urls || !Array.isArray(urls) || urls.length === 0) {
       return NextResponse.json(
@@ -322,6 +353,11 @@ export async function POST(request: NextRequest) {
       .map((u: unknown) => (typeof u === "string" ? u.trim() : ""))
       .filter((u: string) => u.length > 0);
 
+    serverLog("Normalized URLs", {
+      normalizedCount: normalizedUrls.length,
+      urls: normalizedUrls,
+    });
+
     if (normalizedUrls.length === 0) {
       return NextResponse.json(
         { error: "Please provide at least one valid URL" },
@@ -330,39 +366,44 @@ export async function POST(request: NextRequest) {
     }
 
     return createLogStream(async (send) => {
+      const emitLog = (message: string, details?: unknown) => {
+        serverLog(message, details);
+        send({ type: "log", message });
+      };
+
       const results: ProcessedUrl[] = [];
 
-      send({
-        type: "log",
-        message: `PROCESS START: ${normalizedUrls.length} URL(s) queued`,
+      emitLog(`PROCESS START: ${normalizedUrls.length} URL(s) queued`, {
+        normalizedUrls,
       });
       normalizedUrls.forEach((url: string, index: number) => {
-        send({
-          type: "log",
-          message: `INPUT ${index + 1}/${normalizedUrls.length}: ${url}`,
-        });
+        emitLog(`INPUT ${index + 1}/${normalizedUrls.length}: ${url}`);
       });
 
       for (let index = 0; index < normalizedUrls.length; index++) {
         const url = normalizedUrls[index];
-        send({
-          type: "log",
-          message: `PROCESS ${index + 1}/${normalizedUrls.length}: ${url}`,
-        });
+        emitLog(`PROCESS ${index + 1}/${normalizedUrls.length}: ${url}`);
 
         const result = await processUrl(url, (message) => {
-          send({
-            type: "log",
-            message: `STEP ${index + 1}/${normalizedUrls.length}: ${message}`,
-          });
+          emitLog(`STEP ${index + 1}/${normalizedUrls.length}: ${message}`);
         });
 
         results.push(result);
-        send({
-          type: "log",
-          message: `RESULT ${index + 1}/${normalizedUrls.length}: status=${result.status}${result.artist ? ` artist=${result.artist}` : ""}${result.song ? ` song=${result.song}` : ""}${result.error ? ` error=${result.error}` : ""}`,
-        });
+        emitLog(
+          `RESULT ${index + 1}/${normalizedUrls.length}: status=${result.status}${result.artist ? ` artist=${result.artist}` : ""}${result.song ? ` song=${result.song}` : ""}${result.error ? ` error=${result.error}` : ""}`,
+          result,
+        );
       }
+
+      serverLog("Completed request", {
+        resultCount: results.length,
+        successCount: results.filter((result) => result.status === "success")
+          .length,
+        existsCount: results.filter((result) => result.status === "exists")
+          .length,
+        errorCount: results.filter((result) => result.status === "error")
+          .length,
+      });
 
       send({
         type: "done",
@@ -370,7 +411,7 @@ export async function POST(request: NextRequest) {
       });
     });
   } catch (error) {
-    console.error("Error processing URLs:", error);
+    serverLog("Request failed", error);
     return NextResponse.json(
       { error: "Failed to process URLs" },
       { status: 500 },

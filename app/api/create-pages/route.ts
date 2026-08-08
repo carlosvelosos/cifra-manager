@@ -26,6 +26,60 @@ interface CreatePageRequest {
   overwrite?: boolean;
 }
 
+let createPagesInFlight = false;
+
+function createOperationId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function getOperationId(request: NextRequest, prefix: string): string {
+  const headerValue = request.headers
+    .get("x-create-from-urls-operation-id")
+    ?.trim();
+
+  return headerValue || createOperationId(prefix);
+}
+
+function createServerLogger(scope: string, operationId: string) {
+  return (message: string, details?: unknown) => {
+    const prefix = `[create-from-urls][server][${scope}][${operationId}]`;
+    if (details !== undefined) {
+      console.log(prefix, message, details);
+      return;
+    }
+
+    console.log(prefix, message);
+  };
+}
+
+function dedupeCreatePageRequests(pages: CreatePageRequest[]): {
+  dedupedPages: CreatePageRequest[];
+  duplicatesRemoved: number;
+} {
+  const pageByKey = new Map<string, CreatePageRequest>();
+
+  for (const page of pages) {
+    const key = `${page.artistSlug}/${page.songSlug}`;
+    const existing = pageByKey.get(key);
+
+    if (!existing) {
+      pageByKey.set(key, page);
+      continue;
+    }
+
+    // Keep latest payload but preserve overwrite=true if any duplicate requested it.
+    pageByKey.set(key, {
+      ...page,
+      overwrite: Boolean(existing.overwrite || page.overwrite),
+    });
+  }
+
+  return {
+    dedupedPages: [...pageByKey.values()],
+    duplicatesRemoved: pages.length - pageByKey.size,
+  };
+}
+
 // Template for the song page.tsx file (NEW FORMAT with structured data)
 const pageTemplate = `import SongPageDisplay from "@/components/song-page-display";
 import FloatingMenu from "@/components/floating-menu";
@@ -161,6 +215,7 @@ function createArtistPageIfNotExists(
   log?: (message: string) => void,
 ): boolean {
   const artistPagePath = path.join(artistPath, "page.tsx");
+  log?.(`Artist page path ${artistPagePath}`);
 
   // Check if artist page already exists
   if (fs.existsSync(artistPagePath)) {
@@ -179,7 +234,9 @@ function createArtistPageIfNotExists(
       .replace("ARTIST_DESCRIPTION", artistDescription);
 
     fs.writeFileSync(artistPagePath, artistPageContent, "utf8");
-    log?.("Artist page created");
+    log?.(
+      `Artist page created bytes=${Buffer.byteLength(artistPageContent, "utf8")}`,
+    );
     return true; // Successfully created
   } catch (error) {
     console.error(`Error creating artist page for ${artistSlug}:`, error);
@@ -202,21 +259,28 @@ function createSongPage(
   overwrite: boolean = false,
   artistDisplayName?: string,
   log?: (message: string) => void,
-): { success: boolean; error?: string } {
+): {
+  success: boolean;
+  status?: "created" | "updated" | "unchanged";
+  error?: string;
+} {
   try {
     const artistSlug = path.basename(artistPath);
     const songPath = path.join(artistPath, songSlug);
     const pagePath = path.join(songPath, "page.tsx");
+    const songPathExists = fs.existsSync(songPath);
+    const pagePathExists = fs.existsSync(pagePath);
     log?.(`Prepare song path ${songPath}`);
+    log?.(`Resolved page path ${pagePath}`);
 
     // Check if song directory already exists
-    if (fs.existsSync(songPath) && !overwrite) {
+    if (songPathExists && !overwrite) {
       log?.("Song directory exists and overwrite is false");
       return { success: false, error: "Song directory already exists" };
     }
 
     // Create song directory if it doesn't exist
-    if (!fs.existsSync(songPath)) {
+    if (!songPathExists) {
       log?.("Create song directory");
       fs.mkdirSync(songPath, { recursive: true });
     } else {
@@ -229,6 +293,7 @@ function createSongPage(
     // Add title to the beginning of content if not already present
     let cifraContent = content;
     const firstLine = content.split("\n")[0]?.trim() || "";
+    log?.(`Incoming content bytes=${Buffer.byteLength(content, "utf8")}`);
 
     // Check if content already has a title line (contains " - " and doesn't start with HTML tags)
     const hasTitle = firstLine.includes(" - ") && !firstLine.startsWith("<");
@@ -254,11 +319,26 @@ function createSongPage(
       .replace(/ARTIST_SLUG/g, artistSlug)
       .replace(/SONG_SLUG/g, songSlug);
 
-    // Write page.tsx file (overwrite if exists and overwrite=true)
-    fs.writeFileSync(pagePath, pageContent, "utf8");
-    log?.("Song page file written successfully");
+    log?.(
+      `Generated page content bytes=${Buffer.byteLength(pageContent, "utf8")}`,
+    );
 
-    return { success: true };
+    if (overwrite && pagePathExists) {
+      const existingContent = fs.readFileSync(pagePath, "utf8");
+      log?.(
+        `Compare existing page bytes=${Buffer.byteLength(existingContent, "utf8")}`,
+      );
+      if (existingContent === pageContent) {
+        log?.("Song page content unchanged; write skipped");
+        return { success: true, status: "unchanged" };
+      }
+    }
+
+    fs.writeFileSync(pagePath, pageContent, "utf8");
+    const status = pagePathExists ? "updated" : "created";
+    log?.(`Song page file written successfully (${status})`);
+
+    return { success: true, status };
   } catch (error) {
     log?.(
       `Song page creation failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -310,6 +390,7 @@ function escapeForTemplateLiteral(input: string): string {
 
 function regenerateArtistsDataWithLogs(log: (message: string) => void): {
   success: boolean;
+  status?: "written" | "unchanged";
   error?: string;
 } {
   try {
@@ -328,14 +409,36 @@ function regenerateArtistsDataWithLogs(log: (message: string) => void): {
       };
     }
 
-    log(`Executing script: ${generateScriptPath}`);
-    execSync(`node "${generateScriptPath}"`, { stdio: "inherit" });
-
     const dataPath = path.join(process.cwd(), "lib", "artists-data.ts");
-    const stats = fs.statSync(dataPath);
-    log(`Regeneration completed at ${stats.mtime.toISOString()}`);
+    const previousMtime = fs.existsSync(dataPath)
+      ? fs.statSync(dataPath).mtimeMs
+      : null;
+    log(`Existing artists-data path ${dataPath}`);
+    log(`Existing artists-data mtime=${previousMtime ?? "missing"}`);
 
-    return { success: true };
+    log(`Executing script: ${generateScriptPath}`);
+    const commandOutput = execSync(`node "${generateScriptPath}"`, {
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+
+    if (commandOutput?.trim()) {
+      commandOutput
+        .split(/\r?\n/)
+        .filter((line) => line.trim().length > 0)
+        .forEach((line) => log(`script> ${line}`));
+    }
+
+    const stats = fs.statSync(dataPath);
+    const status =
+      previousMtime !== null && previousMtime === stats.mtimeMs
+        ? "unchanged"
+        : "written";
+    log(
+      `Regeneration completed at ${stats.mtime.toISOString()} (${status}) size=${stats.size}`,
+    );
+
+    return { success: true, status };
   } catch (error) {
     const message =
       error instanceof Error
@@ -350,12 +453,30 @@ function regenerateArtistsDataWithLogs(log: (message: string) => void): {
 }
 
 export async function POST(request: NextRequest) {
+  const operationId = getOperationId(request, "create");
+  const serverLog = createServerLogger("create-pages", operationId);
+
+  if (createPagesInFlight) {
+    serverLog("Rejected request because another create operation is in flight");
+    return NextResponse.json(
+      {
+        error:
+          "A create-pages operation is already running. Please wait for it to finish.",
+      },
+      { status: 429 },
+    );
+  }
+
+  createPagesInFlight = true;
+
   try {
     const body = await request.json();
     const { pages } = body as { pages: CreatePageRequest[] };
 
-    console.log("\n🎨 CREATE PAGES API called");
-    console.log("📦 Number of pages to create:", pages?.length);
+    serverLog("Incoming request", {
+      pageCount: Array.isArray(pages) ? pages.length : 0,
+      pages,
+    });
 
     if (!pages || !Array.isArray(pages) || pages.length === 0) {
       return NextResponse.json(
@@ -365,64 +486,81 @@ export async function POST(request: NextRequest) {
     }
 
     return createLogStream(async (send) => {
+      const emitLog = (message: string, details?: unknown) => {
+        serverLog(message, details);
+        send({ type: "log", message });
+      };
+
       const artistsDir = path.join(process.cwd(), "app", "artists");
+      const { dedupedPages, duplicatesRemoved } =
+        dedupeCreatePageRequests(pages);
       const results: Array<{
         artist: string;
         song: string;
         success: boolean;
+        status?: "created" | "updated" | "unchanged";
+        artistDirectoryCreated?: boolean;
+        artistPageCreated?: boolean;
         error?: string;
       }> = [];
+      let successfulMutations = 0;
 
-      send({
-        type: "log",
-        message: `CREATE START: ${pages.length} page(s) queued`,
+      emitLog(`CREATE START: ${dedupedPages.length} page(s) queued`, {
+        artistsDir,
+        dedupedPages,
       });
 
-      pages.forEach((page, index) => {
-        send({
-          type: "log",
-          message: `QUEUE ${index + 1}/${pages.length}: ${page.artist} - ${page.song} overwrite=${page.overwrite ? "yes" : "no"}`,
-        });
+      if (duplicatesRemoved > 0) {
+        emitLog(
+          `CREATE DEDUPE: removed ${duplicatesRemoved} duplicate page target(s)`,
+        );
+      }
+
+      dedupedPages.forEach((page, index) => {
+        emitLog(
+          `QUEUE ${index + 1}/${dedupedPages.length}: ${page.artist} - ${page.song} overwrite=${page.overwrite ? "yes" : "no"}`,
+          page,
+        );
       });
 
-      for (let index = 0; index < pages.length; index++) {
-        const page = pages[index];
+      for (let index = 0; index < dedupedPages.length; index++) {
+        const page = dedupedPages[index];
         const { artist, artistSlug, song, songSlug, content, url, overwrite } =
           page;
 
-        send({
-          type: "log",
-          message: `CREATE ${index + 1}/${pages.length}: ${artist} - ${song}`,
-        });
-        send({
-          type: "log",
-          message: `STEP ${index + 1}/${pages.length}: artistSlug=${artistSlug} songSlug=${songSlug} overwrite=${overwrite ? "yes" : "no"}`,
-        });
+        emitLog(
+          `CREATE ${index + 1}/${dedupedPages.length}: ${artist} - ${song}`,
+        );
+        emitLog(
+          `STEP ${index + 1}/${dedupedPages.length}: artistSlug=${artistSlug} songSlug=${songSlug} overwrite=${overwrite ? "yes" : "no"}`,
+          page,
+        );
 
         try {
           const artistPath = path.join(artistsDir, artistSlug);
+          const artistDirectoryExisted = fs.existsSync(artistPath);
+          let artistDirectoryCreated = false;
 
-          if (!fs.existsSync(artistPath)) {
-            send({
-              type: "log",
-              message: `STEP ${index + 1}/${pages.length}: create artist directory ${artistPath}`,
-            });
+          if (!artistDirectoryExisted) {
+            emitLog(
+              `STEP ${index + 1}/${dedupedPages.length}: create artist directory ${artistPath}`,
+            );
             fs.mkdirSync(artistPath, { recursive: true });
+            artistDirectoryCreated = true;
           } else {
-            send({
-              type: "log",
-              message: `STEP ${index + 1}/${pages.length}: artist directory already exists ${artistPath}`,
-            });
+            emitLog(
+              `STEP ${index + 1}/${dedupedPages.length}: artist directory already exists ${artistPath}`,
+            );
           }
 
-          createArtistPageIfNotExists(
+          const artistPageCreated = createArtistPageIfNotExists(
             artistPath,
             artistSlug,
             artist,
             (message) => {
               send({
                 type: "log",
-                message: `STEP ${index + 1}/${pages.length}: ${message}`,
+                message: `STEP ${index + 1}/${dedupedPages.length}: ${message}`,
               });
             },
           );
@@ -438,29 +576,46 @@ export async function POST(request: NextRequest) {
             (message) => {
               send({
                 type: "log",
-                message: `STEP ${index + 1}/${pages.length}: ${message}`,
+                message: `STEP ${index + 1}/${dedupedPages.length}: ${message}`,
               });
             },
           );
 
-          send({
-            type: "log",
-            message: `RESULT ${index + 1}/${pages.length}: success=${songResult.success}${songResult.error ? ` error=${songResult.error}` : ""}`,
-          });
+          emitLog(
+            `RESULT ${index + 1}/${dedupedPages.length}: success=${songResult.success}${songResult.status ? ` status=${songResult.status}` : ""}${songResult.error ? ` error=${songResult.error}` : ""}`,
+            songResult,
+          );
+
+          const songMutated =
+            songResult.status === "created" || songResult.status === "updated";
+          const requestMutated =
+            songResult.success &&
+            (artistDirectoryCreated || artistPageCreated || songMutated);
+
+          if (requestMutated) {
+            successfulMutations += 1;
+          }
+
+          emitLog(
+            `MUTATION ${index + 1}/${dedupedPages.length}: artistDirectoryCreated=${artistDirectoryCreated} artistPageCreated=${artistPageCreated} songStatus=${songResult.status || "none"} requestMutated=${requestMutated}`,
+          );
 
           results.push({
             artist,
             song,
             success: songResult.success,
+            status: songResult.status,
+            artistDirectoryCreated,
+            artistPageCreated,
             error: songResult.error,
           });
         } catch (error) {
           const message =
             error instanceof Error ? error.message : "Unknown error";
-          send({
-            type: "log",
-            message: `RESULT ${index + 1}/${pages.length}: success=false error=${message}`,
-          });
+          emitLog(
+            `RESULT ${index + 1}/${dedupedPages.length}: success=false error=${message}`,
+            error,
+          );
           results.push({
             artist,
             song,
@@ -470,29 +625,66 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      send({ type: "log", message: "REGEN: Start artists data regeneration" });
-      const regenResult = regenerateArtistsDataWithLogs((message) => {
-        send({ type: "log", message: `REGEN: ${message}` });
-      });
-      send({
-        type: "log",
-        message: `REGEN: done success=${regenResult.success}${regenResult.error ? ` error=${regenResult.error}` : ""}`,
+      let navigationDataStatus: "written" | "unchanged" | "skipped" | "failed" =
+        "skipped";
+      let navigationDataMutated = false;
+      let navigationDataError: string | undefined;
+
+      if (successfulMutations > 0) {
+        emitLog(
+          `REGEN: start artists data regeneration (mutated requests=${successfulMutations})`,
+        );
+        const regenResult = regenerateArtistsDataWithLogs((message) => {
+          emitLog(`REGEN: ${message}`);
+        });
+
+        if (regenResult.success && regenResult.status) {
+          navigationDataStatus = regenResult.status;
+          navigationDataMutated = regenResult.status === "written";
+        } else {
+          navigationDataStatus = "failed";
+          navigationDataError =
+            regenResult.error || "Unknown regeneration failure";
+        }
+
+        emitLog(
+          `REGEN: done status=${navigationDataStatus}${navigationDataError ? ` error=${navigationDataError}` : ""}`,
+        );
+      } else {
+        emitLog(
+          "REGEN: skipped because no page mutation succeeded in this request",
+        );
+      }
+
+      serverLog("Completed request", {
+        successfulMutations,
+        resultCount: results.length,
+        navigationDataStatus,
+        navigationDataMutated,
+        navigationDataError,
       });
 
       send({
         type: "done",
         data: {
           results,
-          dataRegenerated: regenResult.success,
-          dataRegenError: regenResult.error,
+          dataRegenerated:
+            navigationDataStatus === "written" ||
+            navigationDataStatus === "unchanged",
+          dataRegenError: navigationDataError,
+          navigationDataStatus,
+          navigationDataMutated,
         },
       });
     });
   } catch (error) {
-    console.error("❌ Error creating pages:", error);
+    serverLog("Request failed", error);
     return NextResponse.json(
       { error: "Failed to create pages" },
       { status: 500 },
     );
+  } finally {
+    serverLog("Release in-flight lock");
+    createPagesInFlight = false;
   }
 }

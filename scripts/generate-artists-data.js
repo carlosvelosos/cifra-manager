@@ -10,6 +10,18 @@
 const fs = require("fs").promises;
 const path = require("path");
 
+const OUTPUT_ENCODING = "utf8";
+
+function logScript(message, details) {
+  const prefix = "[create-from-urls][sync][generate-artists-data]";
+  if (details !== undefined) {
+    console.log(prefix, message, details);
+    return;
+  }
+
+  console.log(prefix, message);
+}
+
 function formatSongTitle(folderName) {
   return folderName
     .split("-")
@@ -43,11 +55,67 @@ function formatArtistName(folderName) {
   return artistMap[folderName] || formatSongTitle(folderName);
 }
 
+function buildArtistsDataFileContent(artists) {
+  return `// Static artists data generated from the file system
+// This ensures the data is available even in deployed environments
+
+export interface Song {
+  title: string;
+  href: string;
+}
+
+export interface Artist {
+  id: string;
+  name: string;
+  href: string;
+  songs: Song[];
+}
+
+export const artistsData: Artist[] = ${JSON.stringify(artists, null, 2)};`;
+}
+
+async function writeFileIfChanged(outputPath, nextContent) {
+  let currentContent = null;
+
+  try {
+    currentContent = await fs.readFile(outputPath, OUTPUT_ENCODING);
+    logScript("Read existing output file", {
+      outputPath,
+      currentBytes: Buffer.byteLength(currentContent, OUTPUT_ENCODING),
+    });
+  } catch (error) {
+    if (!error || error.code !== "ENOENT") {
+      throw error;
+    }
+
+    logScript("Output file does not exist yet", { outputPath });
+  }
+
+  if (currentContent === nextContent) {
+    logScript("Skip write because content is unchanged", {
+      outputPath,
+      nextBytes: Buffer.byteLength(nextContent, OUTPUT_ENCODING),
+    });
+    return { written: false };
+  }
+
+  await fs.writeFile(outputPath, nextContent, OUTPUT_ENCODING);
+  logScript("Wrote output file", {
+    outputPath,
+    nextBytes: Buffer.byteLength(nextContent, OUTPUT_ENCODING),
+  });
+  return { written: true };
+}
+
 async function generateArtistsData() {
   try {
     const artistsPath = path.join(process.cwd(), "app", "artists");
+    logScript("Start generation", { artistsPath });
     const artistFolders = await fs.readdir(artistsPath, {
       withFileTypes: true,
+    });
+    logScript("Scanned artists directory", {
+      directoryEntries: artistFolders.length,
     });
 
     const artists = await Promise.all(
@@ -73,40 +141,36 @@ async function generateArtistsData() {
             href: `/artists/${artistFolder.name}`,
             songs,
           };
-        })
+        }),
     );
 
     // Sort artists by name
     artists.sort((a, b) => a.name.localeCompare(b.name));
+    logScript("Prepared artists payload", {
+      artistCount: artists.length,
+      songCount: artists.reduce((sum, artist) => sum + artist.songs.length, 0),
+    });
 
-    const fileContent = `// Static artists data generated from the file system
-// This ensures the data is available even in deployed environments
-// Generated on: ${new Date().toISOString()}
-
-export interface Song {
-  title: string;
-  href: string;
-}
-
-export interface Artist {
-  id: string;
-  name: string;
-  href: string;
-  songs: Song[];
-}
-
-export const artistsData: Artist[] = ${JSON.stringify(artists, null, 2)};`;
+    const fileContent = buildArtistsDataFileContent(artists);
+    logScript("Built output content", {
+      bytes: Buffer.byteLength(fileContent, OUTPUT_ENCODING),
+    });
 
     const outputPath = path.join(process.cwd(), "lib", "artists-data.ts");
-    await fs.writeFile(outputPath, fileContent);
+    const { written } = await writeFileIfChanged(outputPath, fileContent);
 
-    console.log(`✅ Generated artists data file: ${outputPath}`);
+    console.log(
+      written
+        ? `✅ Generated artists data file: ${outputPath}`
+        : `✅ Artists data file already up to date: ${outputPath}`,
+    );
+    console.log(`ARTISTS_DATA_STATUS:${written ? "written" : "unchanged"}`);
     console.log(`📊 Total artists: ${artists.length}`);
     console.log(
       `🎵 Total songs: ${artists.reduce(
         (sum, artist) => sum + artist.songs.length,
-        0
-      )}`
+        0,
+      )}`,
     );
   } catch (error) {
     console.error("❌ Error generating artists data:", error);
@@ -114,4 +178,12 @@ export const artistsData: Artist[] = ${JSON.stringify(artists, null, 2)};`;
   }
 }
 
-generateArtistsData();
+if (require.main === module) {
+  generateArtistsData();
+}
+
+module.exports = {
+  buildArtistsDataFileContent,
+  writeFileIfChanged,
+  generateArtistsData,
+};

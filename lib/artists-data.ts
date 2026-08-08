@@ -1,6 +1,5 @@
 // Static artists data generated from the file system
 // This ensures the data is available even in deployed environments
-// Generated on: 2026-08-08T09:53:20.138Z
 
 export interface Song {
   title: string;
@@ -388,6 +387,17 @@ export const artistsData: Artist[] = [
       {
         "title": "Caso Indefinido",
         "href": "/artists/cristiano-araujo/caso-indefinido"
+      }
+    ]
+  },
+  {
+    "id": "delacruz",
+    "name": "Delacruz",
+    "href": "/artists/delacruz",
+    "songs": [
+      {
+        "title": "Fatalmente",
+        "href": "/artists/delacruz/fatalmente"
       }
     ]
   },
@@ -1535,6 +1545,17 @@ export const artistsData: Artist[] = [
     ]
   },
   {
+    "id": "psirico",
+    "name": "Psirico",
+    "href": "/artists/psirico",
+    "songs": [
+      {
+        "title": "Xenhenhem",
+        "href": "/artists/psirico/xenhenhem"
+      }
+    ]
+  },
+  {
     "id": "raca-negra",
     "name": "Raca Negra",
     "href": "/artists/raca-negra",
@@ -1711,6 +1732,10 @@ export const artistsData: Artist[] = [
       {
         "title": "Mineirinho",
         "href": "/artists/so-pra-contrariar/mineirinho"
+      },
+      {
+        "title": "Que Se Chama Amor",
+        "href": "/artists/so-pra-contrariar/que-se-chama-amor"
       }
     ]
   },
@@ -1821,6 +1846,10 @@ export const artistsData: Artist[] = [
       {
         "title": "Gostava Tanto De Voce",
         "href": "/artists/tim-maia/gostava-tanto-de-voce"
+      },
+      {
+        "title": "Voce",
+        "href": "/artists/tim-maia/voce"
       }
     ]
   },

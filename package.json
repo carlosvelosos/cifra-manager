@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "generate-artists": "node scripts/generate-artists-data.js",
+    "test:generate-artists-idempotency": "node scripts/test-generate-artists-idempotency.js",
     "test:song-pages-integrity": "node scripts/test-song-pages-integrity.js",
     "prepare": "husky"
   },

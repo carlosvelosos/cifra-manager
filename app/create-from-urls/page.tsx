@@ -27,6 +27,9 @@ interface CreationResult {
   artist: string;
   song: string;
   success: boolean;
+  status?: "created" | "updated" | "unchanged";
+  artistDirectoryCreated?: boolean;
+  artistPageCreated?: boolean;
   error?: string;
 }
 
@@ -44,12 +47,18 @@ interface CreateDoneData {
   results: CreationResult[];
   dataRegenerated?: boolean;
   dataRegenError?: string;
+  navigationDataStatus?: "written" | "unchanged" | "skipped" | "failed";
+  navigationDataMutated?: boolean;
 }
 
 interface ConfirmedCreationSummary {
   selectedCount: number;
   overwriteCount: number;
   orderedUrls: string[];
+}
+
+function createOperationId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export default function CreateFromUrlsPage() {
@@ -64,27 +73,54 @@ export default function CreateFromUrlsPage() {
     useState<ConfirmedCreationSummary | null>(null);
   const [logLines, setLogLines] = useState<string[]>([]);
 
-  const appendLog = (message: string) => {
+  const logToConsole = (scope: string, message: string, details?: unknown) => {
+    const prefix = `[create-from-urls][client][${scope}]`;
+    if (details !== undefined) {
+      console.log(prefix, message, details);
+      return;
+    }
+
+    console.log(prefix, message);
+  };
+
+  const appendLog = (
+    message: string,
+    scope: string = "ui",
+    details?: unknown,
+  ) => {
     setLogLines((prev) => [...prev, message]);
+    logToConsole(scope, message, details);
   };
 
   const consumeNdjsonStream = async <T,>(
     response: Response,
+    scope: string,
   ): Promise<T | null> => {
     if (!response.body) {
       throw new Error("No response stream available");
     }
 
+    logToConsole(
+      `${scope}:stream`,
+      `Open NDJSON stream status=${response.status}`,
+    );
+
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
     let doneData: T | null = null;
+    let eventCount = 0;
 
     while (true) {
       const { value, done } = await reader.read();
       if (done) {
         break;
       }
+
+      logToConsole(
+        `${scope}:stream`,
+        `Received stream chunk bytes=${value?.length || 0}`,
+      );
 
       buffer += decoder.decode(value, { stream: true });
 
@@ -99,12 +135,22 @@ export default function CreateFromUrlsPage() {
           try {
             event = JSON.parse(rawLine) as StreamEvent;
           } catch {
-            appendLog(`STREAM: ignored malformed event -> ${rawLine}`);
+            appendLog(
+              `STREAM: ignored malformed event -> ${rawLine}`,
+              `${scope}:stream`,
+            );
           }
 
           if (event) {
+            eventCount += 1;
+            logToConsole(
+              `${scope}:stream:event`,
+              `Parsed stream event type=${event.type}`,
+              event,
+            );
+
             if (event.type === "log" && event.message) {
-              appendLog(event.message);
+              appendLog(event.message, `${scope}:stream:log`, event.data);
             }
 
             if (event.type === "error") {
@@ -125,8 +171,14 @@ export default function CreateFromUrlsPage() {
     if (remaining.length > 0) {
       try {
         const event = JSON.parse(remaining) as StreamEvent;
+        eventCount += 1;
+        logToConsole(
+          `${scope}:stream:event`,
+          `Parsed trailing stream event type=${event.type}`,
+          event,
+        );
         if (event.type === "log" && event.message) {
-          appendLog(event.message);
+          appendLog(event.message, `${scope}:stream:log`, event.data);
         }
         if (event.type === "error") {
           appendLog(`ERROR: ${event.message || "Unknown stream error"}`);
@@ -135,14 +187,23 @@ export default function CreateFromUrlsPage() {
           doneData = (event.data as T) || null;
         }
       } catch {
-        appendLog(`STREAM: ignored trailing malformed event -> ${remaining}`);
+        appendLog(
+          `STREAM: ignored trailing malformed event -> ${remaining}`,
+          `${scope}:stream`,
+        );
       }
     }
+
+    logToConsole(
+      `${scope}:stream`,
+      `Closed NDJSON stream events=${eventCount} doneData=${doneData ? "present" : "missing"}`,
+    );
 
     return doneData;
   };
 
   const handleProcess = async () => {
+    const operationId = createOperationId("process");
     setIsProcessing(true);
     setProcessedUrls([]);
     setCreationResults([]);
@@ -162,6 +223,10 @@ export default function CreateFromUrlsPage() {
         return;
       }
 
+      appendLog(`PROCESS OPERATION_ID: ${operationId}`, "process", {
+        operationId,
+        urlCount: urlList.length,
+      });
       appendLog(`INPUT URLS: ${urlList.length}`);
       urlList.forEach((url, index) => {
         appendLog(`INPUT ${index + 1}/${urlList.length}: ${url}`);
@@ -170,9 +235,17 @@ export default function CreateFromUrlsPage() {
 
       const response = await fetch("/api/process-urls", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-create-from-urls-operation-id": operationId,
+        },
         body: JSON.stringify({ urls: urlList }),
       });
+
+      appendLog(
+        `PROCESS RESPONSE: status=${response.status} ok=${response.ok}`,
+        "process",
+      );
 
       if (!response.ok) {
         let message = "Failed to process URLs";
@@ -187,9 +260,23 @@ export default function CreateFromUrlsPage() {
         throw new Error(message);
       }
 
-      const doneData = await consumeNdjsonStream<ProcessDoneData>(response);
+      const doneData = await consumeNdjsonStream<ProcessDoneData>(
+        response,
+        `process:${operationId}`,
+      );
       const results = doneData?.results || [];
       setProcessedUrls(results);
+
+      logToConsole("process", "Process request completed", {
+        operationId,
+        resultCount: results.length,
+        successCount: results.filter((result) => result.status === "success")
+          .length,
+        existsCount: results.filter((result) => result.status === "exists")
+          .length,
+        errorCount: results.filter((result) => result.status === "error")
+          .length,
+      });
 
       appendLog("PROCESS RESULTS: start");
       results.forEach((result, index) => {
@@ -259,16 +346,62 @@ export default function CreateFromUrlsPage() {
   };
 
   const handleCreate = async () => {
-    const pagesToCreate = processedUrls.filter(
+    if (isCreating) {
+      logToConsole(
+        "create",
+        "Create request ignored because one is already running",
+      );
+      return;
+    }
+
+    const operationId = createOperationId("create");
+
+    const selectedPages = processedUrls.filter(
       (url) =>
         (url.status === "success" || url.status === "exists") &&
         selectedUrls.has(url.url),
     );
 
+    const dedupedPagesByTarget = new Map<string, ProcessedUrl>();
+    selectedPages.forEach((page) => {
+      const key = `${page.artistSlug}/${page.songSlug}`;
+      const existing = dedupedPagesByTarget.get(key);
+      if (!existing) {
+        dedupedPagesByTarget.set(key, page);
+        return;
+      }
+
+      const existingOverwrite = overwriteUrls.has(existing.url);
+      const incomingOverwrite = overwriteUrls.has(page.url);
+
+      // Keep the latest selected row, preserving overwrite=true if either duplicate requested it.
+      if (incomingOverwrite || !existingOverwrite) {
+        dedupedPagesByTarget.set(key, page);
+      }
+    });
+
+    const pagesToCreate = [...dedupedPagesByTarget.values()];
+    const duplicateCount = selectedPages.length - pagesToCreate.length;
+
     if (pagesToCreate.length === 0) {
       alert("Please select at least one URL to create pages from");
       return;
     }
+
+    if (duplicateCount > 0) {
+      appendLog(
+        `CREATE DEDUPE: removed ${duplicateCount} duplicate page target(s) before submit`,
+        "create",
+        { duplicateCount },
+      );
+    }
+
+    appendLog(`CREATE OPERATION_ID: ${operationId}`, "create", {
+      operationId,
+      selectedCount: selectedPages.length,
+      dedupedCount: pagesToCreate.length,
+      duplicateCount,
+    });
 
     setConfirmedCreationSummary({
       selectedCount: pagesToCreate.length,
@@ -298,9 +431,17 @@ export default function CreateFromUrlsPage() {
 
       const response = await fetch("/api/create-pages", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-create-from-urls-operation-id": operationId,
+        },
         body: JSON.stringify({ pages }),
       });
+
+      appendLog(
+        `CREATE RESPONSE: status=${response.status} ok=${response.ok}`,
+        "create",
+      );
 
       if (!response.ok) {
         let message = "Failed to create pages";
@@ -315,12 +456,49 @@ export default function CreateFromUrlsPage() {
         throw new Error(message);
       }
 
-      const doneData = await consumeNdjsonStream<CreateDoneData>(response);
+      const doneData = await consumeNdjsonStream<CreateDoneData>(
+        response,
+        `create:${operationId}`,
+      );
       const results = doneData?.results || [];
       setCreationResults(results);
       appendLog(`CREATE: done results=${results.length}`);
 
-      if (doneData?.dataRegenerated) {
+      logToConsole("create", "Create request completed", {
+        operationId,
+        resultCount: results.length,
+        createdCount: results.filter((result) => result.status === "created")
+          .length,
+        updatedCount: results.filter((result) => result.status === "updated")
+          .length,
+        unchangedCount: results.filter(
+          (result) => result.status === "unchanged",
+        ).length,
+        failedCount: results.filter((result) => !result.success).length,
+        navigationDataStatus: doneData?.navigationDataStatus,
+      });
+
+      const createdCount = results.filter((r) => r.status === "created").length;
+      const updatedCount = results.filter((r) => r.status === "updated").length;
+      const unchangedCount = results.filter(
+        (r) => r.status === "unchanged",
+      ).length;
+      appendLog(
+        `CREATE STATUS: created=${createdCount} updated=${updatedCount} unchanged=${unchangedCount}`,
+      );
+
+      const navigationStatus = doneData?.navigationDataStatus;
+      if (navigationStatus === "written") {
+        appendLog("REGEN: navigation data written");
+      } else if (navigationStatus === "unchanged") {
+        appendLog("REGEN: navigation data already current (unchanged)");
+      } else if (navigationStatus === "skipped") {
+        appendLog("REGEN: skipped (no successful page mutation)");
+      } else if (navigationStatus === "failed") {
+        appendLog(
+          `REGEN: failed ${doneData?.dataRegenError ? `error=${doneData.dataRegenError}` : ""}`,
+        );
+      } else if (doneData?.dataRegenerated) {
         appendLog("REGEN: success");
       } else {
         appendLog(
@@ -336,10 +514,16 @@ export default function CreateFromUrlsPage() {
         `SUMMARY: Successfully created ${successCount} of ${results.length} pages`,
       );
 
-      if (doneData?.dataRegenerated) {
-        appendLog("SUMMARY: Navigation data has been regenerated");
+      if (navigationStatus === "written") {
+        appendLog("SUMMARY: Navigation data was updated");
         appendLog(
           "SUMMARY: IMPORTANT: Please refresh the page to see the updated song list in artist pages",
+        );
+      } else if (navigationStatus === "unchanged") {
+        appendLog("SUMMARY: Navigation data was already current");
+      } else if (navigationStatus === "skipped") {
+        appendLog(
+          "SUMMARY: Navigation regeneration skipped (no changes applied)",
         );
       } else {
         appendLog("SUMMARY: Warning: Failed to regenerate navigation data");
@@ -366,6 +550,9 @@ export default function CreateFromUrlsPage() {
     } else {
       newSelection.add(url);
     }
+    logToConsole("selection", `Toggle selection url=${url}`, {
+      selectedAfter: newSelection.size,
+    });
     setSelectedUrls(newSelection);
   };
 
@@ -380,6 +567,9 @@ export default function CreateFromUrlsPage() {
       newSelection.add(url);
       setSelectedUrls(newSelection);
     }
+    logToConsole("selection", `Toggle overwrite url=${url}`, {
+      overwriteAfter: newOverwrite.size,
+    });
     setOverwriteUrls(newOverwrite);
   };
 
@@ -581,7 +771,7 @@ export default function CreateFromUrlsPage() {
             {creationResults
               .map(
                 (result, index) =>
-                  `${index + 1}. ${result.artist} - ${result.song} => ${result.success ? "success" : `failed (${result.error || "unknown error"})`}`,
+                  `${index + 1}. ${result.artist} - ${result.song} => ${result.success ? `success${result.status ? ` (${result.status})` : ""}` : `failed (${result.error || "unknown error"})`}`,
               )
               .join("\n")}
           </pre>
