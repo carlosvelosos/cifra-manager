@@ -158,23 +158,33 @@ async function generateArtistsData() {
 
     const outputPath = path.join(process.cwd(), "lib", "artists-data.ts");
     const { written } = await writeFileIfChanged(outputPath, fileContent);
+    const result = {
+      success: true,
+      written,
+      status: written ? "written" : "unchanged",
+      artistCount: artists.length,
+      songCount: artists.reduce((sum, artist) => sum + artist.songs.length, 0),
+    };
 
-    console.log(
-      written
-        ? `✅ Generated artists data file: ${outputPath}`
-        : `✅ Artists data file already up to date: ${outputPath}`,
-    );
-    console.log(`ARTISTS_DATA_STATUS:${written ? "written" : "unchanged"}`);
-    console.log(`📊 Total artists: ${artists.length}`);
-    console.log(
-      `🎵 Total songs: ${artists.reduce(
-        (sum, artist) => sum + artist.songs.length,
-        0,
-      )}`,
-    );
+    if (require.main === module) {
+      console.log(
+        written
+          ? `✅ Generated artists data file: ${outputPath}`
+          : `✅ Artists data file already up to date: ${outputPath}`,
+      );
+      console.log(`ARTISTS_DATA_STATUS:${result.status}`);
+      console.log(`📊 Total artists: ${result.artistCount}`);
+      console.log(`🎵 Total songs: ${result.songCount}`);
+    }
+
+    return result;
   } catch (error) {
-    console.error("❌ Error generating artists data:", error);
-    process.exit(1);
+    if (require.main === module) {
+      console.error("❌ Error generating artists data:", error);
+      process.exit(1);
+    }
+
+    throw error;
   }
 }
 

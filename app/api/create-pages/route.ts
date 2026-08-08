@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as fs from "fs";
 import * as path from "path";
-import { execSync } from "child_process";
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
+const {
+  generateArtistsData,
+} = require("../../../scripts/generate-artists-data");
 
 interface LogEvent {
   type: "log" | "done" | "error";
@@ -388,26 +393,15 @@ function escapeForTemplateLiteral(input: string): string {
   return out;
 }
 
-function regenerateArtistsDataWithLogs(log: (message: string) => void): {
+async function regenerateArtistsDataWithLogs(
+  log: (message: string) => void,
+): Promise<{
   success: boolean;
   status?: "written" | "unchanged";
   error?: string;
-} {
+}> {
   try {
     log("Regeneration start for lib/artists-data.ts");
-    const generateScriptPath = path.join(
-      process.cwd(),
-      "scripts",
-      "generate-artists-data.js",
-    );
-
-    if (!fs.existsSync(generateScriptPath)) {
-      log(`Regeneration failed: script not found at ${generateScriptPath}`);
-      return {
-        success: false,
-        error: "generate-artists-data.js script not found",
-      };
-    }
 
     const dataPath = path.join(process.cwd(), "lib", "artists-data.ts");
     const previousMtime = fs.existsSync(dataPath)
@@ -416,26 +410,11 @@ function regenerateArtistsDataWithLogs(log: (message: string) => void): {
     log(`Existing artists-data path ${dataPath}`);
     log(`Existing artists-data mtime=${previousMtime ?? "missing"}`);
 
-    log(`Executing script: ${generateScriptPath}`);
-    const commandOutput = execSync(`node "${generateScriptPath}"`, {
-      encoding: "utf8",
-      stdio: "pipe",
-    });
-
-    if (commandOutput?.trim()) {
-      commandOutput
-        .split(/\r?\n/)
-        .filter((line) => line.trim().length > 0)
-        .forEach((line) => log(`script> ${line}`));
-    }
-
-    const stats = fs.statSync(dataPath);
-    const status =
-      previousMtime !== null && previousMtime === stats.mtimeMs
-        ? "unchanged"
-        : "written";
+    log("Calling generateArtistsData() in-process...");
+    const result = await generateArtistsData();
+    const status = result.status as "written" | "unchanged";
     log(
-      `Regeneration completed at ${stats.mtime.toISOString()} (${status}) size=${stats.size}`,
+      `Regeneration completed: status=${status}, artists=${result.artistCount}, songs=${result.songCount}`,
     );
 
     return { success: true, status };
@@ -634,7 +613,7 @@ export async function POST(request: NextRequest) {
         emitLog(
           `REGEN: start artists data regeneration (mutated requests=${successfulMutations})`,
         );
-        const regenResult = regenerateArtistsDataWithLogs((message) => {
+        const regenResult = await regenerateArtistsDataWithLogs((message) => {
           emitLog(`REGEN: ${message}`);
         });
 

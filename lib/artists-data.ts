@@ -999,6 +999,14 @@ export const artistsData: Artist[] = [
       {
         "title": "Mas Que Nada",
         "href": "/artists/jorge-ben-jor/mas-que-nada"
+      },
+      {
+        "title": "Pais Tropical",
+        "href": "/artists/jorge-ben-jor/pais-tropical"
+      },
+      {
+        "title": "Pais Tropical Fio Maravilha Taj Mahal",
+        "href": "/artists/jorge-ben-jor/pais-tropical-fio-maravilha-taj-mahal"
       }
     ]
   },
