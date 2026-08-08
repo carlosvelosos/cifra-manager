@@ -115,7 +115,7 @@ function createArtistDescription(artistDisplayName: string): string {
 function createArtistPageIfNotExists(
   artistPath: string,
   artistSlug: string,
-  artistDisplayName: string
+  artistDisplayName: string,
 ): boolean {
   const artistPagePath = path.join(artistPath, "page.tsx");
 
@@ -152,7 +152,7 @@ function createSongPage(
   content: string,
   url: string,
   overwrite: boolean = false,
-  artistDisplayName?: string
+  artistDisplayName?: string,
 ): { success: boolean; error?: string } {
   try {
     const songPath = path.join(artistPath, songSlug);
@@ -183,12 +183,15 @@ function createSongPage(
       cifraContent = `${titleLine}\n\n${content}`;
     }
 
+    // Escape content for safe embedding in a template literal.
+    const escapedCifraContent = escapeForTemplateLiteral(cifraContent);
+
     // Create page content
     const componentName = createComponentName(songName);
 
     const pageContent = pageTemplate
       .replace(/URL_PLACEHOLDER/g, url)
-      .replace("CIFRA_CONTENT", cifraContent)
+      .replace("CIFRA_CONTENT", escapedCifraContent)
       .replace("COMPONENT_NAME", componentName);
 
     // Write page.tsx file (overwrite if exists and overwrite=true)
@@ -204,6 +207,44 @@ function createSongPage(
 }
 
 /**
+ * Escape text so it is safe inside a JavaScript template literal.
+ */
+function escapeForTemplateLiteral(input: string): string {
+  let out = "";
+
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    const next = input[i + 1];
+
+    if (ch === "\\") {
+      // Keep existing escaped backslashes as-is, but escape any single backslash.
+      if (next === "\\") {
+        out += "\\\\";
+        i++;
+      } else {
+        out += "\\\\";
+      }
+      continue;
+    }
+
+    if (ch === "`") {
+      out += "\\`";
+      continue;
+    }
+
+    if (ch === "$" && next === "{") {
+      out += "\\${";
+      i++;
+      continue;
+    }
+
+    out += ch;
+  }
+
+  return out;
+}
+
+/**
  * Regenerate artists data
  */
 function regenerateArtistsData(): { success: boolean; error?: string } {
@@ -212,7 +253,7 @@ function regenerateArtistsData(): { success: boolean; error?: string } {
     const generateScriptPath = path.join(
       process.cwd(),
       "scripts",
-      "generate-artists-data.js"
+      "generate-artists-data.js",
     );
 
     if (!fs.existsSync(generateScriptPath)) {
@@ -256,7 +297,7 @@ export async function POST(request: NextRequest) {
     if (!pages || !Array.isArray(pages) || pages.length === 0) {
       return NextResponse.json(
         { error: "Please provide an array of pages to create" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -302,12 +343,12 @@ export async function POST(request: NextRequest) {
           content,
           url,
           overwrite || false,
-          artist // Pass artist display name
+          artist, // Pass artist display name
         );
 
         console.log(
           `  ${songResult.success ? "✅" : "❌"} Song page result:`,
-          songResult
+          songResult,
         );
 
         results.push({
@@ -334,7 +375,7 @@ export async function POST(request: NextRequest) {
     const regenResult = regenerateArtistsData();
     console.log(
       `${regenResult.success ? "✅" : "❌"} Regeneration result:`,
-      regenResult
+      regenResult,
     );
 
     return NextResponse.json({
@@ -346,7 +387,7 @@ export async function POST(request: NextRequest) {
     console.error("❌ Error creating pages:", error);
     return NextResponse.json(
       { error: "Failed to create pages" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
