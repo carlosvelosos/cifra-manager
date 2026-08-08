@@ -1,6 +1,6 @@
 // Static artists data generated from the file system
 // This ensures the data is available even in deployed environments
-// Generated on: 2026-08-08T09:35:41.737Z
+// Generated on: 2026-08-08T09:53:20.138Z
 
 export interface Song {
   title: string;
@@ -942,6 +942,30 @@ export const artistsData: Artist[] = [
       {
         "title": "Coisa De Pele",
         "href": "/artists/jorge-aragao/coisa-de-pele"
+      },
+      {
+        "title": "Eu Voce Sempre",
+        "href": "/artists/jorge-aragao/eu-voce-sempre"
+      },
+      {
+        "title": "Falsa Consideracao",
+        "href": "/artists/jorge-aragao/falsa-consideracao"
+      },
+      {
+        "title": "Ja E",
+        "href": "/artists/jorge-aragao/ja-e"
+      },
+      {
+        "title": "Lucidez",
+        "href": "/artists/jorge-aragao/lucidez"
+      },
+      {
+        "title": "Malandro",
+        "href": "/artists/jorge-aragao/malandro"
+      },
+      {
+        "title": "Papel De Pao",
+        "href": "/artists/jorge-aragao/papel-de-pao"
       }
     ]
   },

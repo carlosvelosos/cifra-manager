@@ -54,6 +54,7 @@ export default function CreateFromUrlsPage() {
   const [creationResults, setCreationResults] = useState<CreationResult[]>([]);
   const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
   const [overwriteUrls, setOverwriteUrls] = useState<Set<string>>(new Set());
+  const [createDecision, setCreateDecision] = useState("");
   const [logLines, setLogLines] = useState<string[]>([]);
 
   const appendLog = (message: string) => {
@@ -182,6 +183,50 @@ export default function CreateFromUrlsPage() {
       const results = doneData?.results || [];
       setProcessedUrls(results);
 
+      appendLog("PROCESS RESULTS: start");
+      results.forEach((result, index) => {
+        appendLog(
+          `PROCESS RESULT ${index + 1}/${results.length}: ${result.artist || "Unknown Artist"} - ${result.song || "Unknown Song"} status=${result.status}`,
+        );
+        appendLog(`PROCESS RESULT URL: ${result.url}`);
+
+        if (result.error) {
+          appendLog(`PROCESS RESULT ERROR: ${result.error}`);
+        }
+
+        if (result.status === "success") {
+          appendLog(
+            `PROCESS RESULT ARTIST: ${result.artist} (${result.artistExists ? "exists" : "will be created"})`,
+          );
+          if (result.aliasResolved) {
+            appendLog(
+              `PROCESS RESULT ALIAS: mapped from ${result.originalSlug}`,
+            );
+          }
+          if (result.suggestions && result.suggestions.length > 0) {
+            appendLog(
+              `PROCESS RESULT SUGGESTIONS: ${result.suggestions.join(", ")}`,
+            );
+          }
+          appendLog(
+            `PROCESS RESULT SONG: ${result.song} (${result.songExists ? "exists" : "will be created"})`,
+          );
+          appendLog(
+            `PROCESS RESULT LOCATION: /artists/${result.artistSlug}/${result.songSlug}`,
+          );
+        }
+
+        if (result.status === "exists") {
+          appendLog(
+            `PROCESS RESULT EXISTING PATH: ${result.songPath || "(path unavailable)"}`,
+          );
+          appendLog(
+            "PROCESS RESULT OVERWRITE: available via checkbox in Processing Results",
+          );
+        }
+      });
+      appendLog("PROCESS RESULTS: end");
+
       // Auto-select successful URLs that don't exist yet
       const autoSelect = new Set<string>();
       results.forEach((result: ProcessedUrl) => {
@@ -268,17 +313,22 @@ export default function CreateFromUrlsPage() {
         );
       }
 
-      // Show success message
+      // Append completion summary to the main sequential log.
       const successCount = results.filter(
         (r: CreationResult) => r.success,
       ).length;
-      alert(
-        `Successfully created ${successCount} of ${results.length} pages!\n\n` +
-          (doneData?.dataRegenerated
-            ? "✅ Navigation data has been regenerated.\n\n" +
-              "📌 IMPORTANT: Please refresh the page to see the updated song list in artist pages."
-            : "⚠️ Warning: Failed to regenerate navigation data."),
+      appendLog(
+        `SUMMARY: Successfully created ${successCount} of ${results.length} pages`,
       );
+
+      if (doneData?.dataRegenerated) {
+        appendLog("SUMMARY: Navigation data has been regenerated");
+        appendLog(
+          "SUMMARY: IMPORTANT: Please refresh the page to see the updated song list in artist pages",
+        );
+      } else {
+        appendLog("SUMMARY: Warning: Failed to regenerate navigation data");
+      }
     } catch (error) {
       console.error("Error creating pages:", error);
       appendLog(
@@ -316,6 +366,35 @@ export default function CreateFromUrlsPage() {
       setSelectedUrls(newSelection);
     }
     setOverwriteUrls(newOverwrite);
+  };
+
+  const submitCreateDecision = () => {
+    const decision = createDecision.trim().toLowerCase();
+
+    if (decision === "y" || decision === "yes") {
+      appendLog(
+        `PROMPT: Proceed to create ${selectedUrls.size} page(s)? [Y/N]`,
+      );
+      appendLog("ANSWER: Y");
+      setCreateDecision("");
+      void handleCreate();
+      return;
+    }
+
+    if (decision === "n" || decision === "no") {
+      appendLog(
+        `PROMPT: Proceed to create ${selectedUrls.size} page(s)? [Y/N]`,
+      );
+      appendLog("ANSWER: N");
+      appendLog("CREATE: cancelled by user");
+      setCreateDecision("");
+      return;
+    }
+
+    appendLog(
+      `ANSWER ERROR: invalid response "${createDecision}" (use Y or N)`,
+    );
+    setCreateDecision("");
   };
 
   return (
@@ -462,22 +541,37 @@ export default function CreateFromUrlsPage() {
                   ` (${overwriteUrls.size} marked for overwrite)`}
               </p>
               <p className="text-sm text-gray-700 mb-3">
-                Click Create Pages to process selected URLs in order.
+                Proceed to create selected URLs in order? [Y/N]
               </p>
-              <Button
-                onClick={handleCreate}
-                disabled={isCreating || selectedUrls.size === 0}
-                size="lg"
-              >
-                {isCreating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Creating...
-                  </>
-                ) : (
-                  `Create ${selectedUrls.size} Page(s)`
-                )}
-              </Button>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={createDecision}
+                  onChange={(e) => setCreateDecision(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      submitCreateDecision();
+                    }
+                  }}
+                  placeholder="Type Y or N"
+                  className="w-40 rounded border px-2 py-2 font-mono text-sm"
+                  disabled={isCreating || selectedUrls.size === 0}
+                />
+                <Button
+                  onClick={submitCreateDecision}
+                  disabled={isCreating || selectedUrls.size === 0}
+                >
+                  {isCreating ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    "Submit"
+                  )}
+                </Button>
+              </div>
             </div>
           )}
         </section>
