@@ -1,6 +1,6 @@
 // Static artists data generated from the file system
 // This ensures the data is available even in deployed environments
-// Generated on: 2026-04-05T07:08:47.770Z
+// Generated on: 2026-08-08T06:09:08.986Z
 
 export interface Song {
   title: string;
@@ -71,6 +71,10 @@ export const artistsData: Artist[] = [
     "href": "/artists/alcione",
     "songs": [
       {
+        "title": "Nao Deixe Samba Morrer",
+        "href": "/artists/alcione/nao-deixe-samba-morrer"
+      },
+      {
         "title": "Voce Me Vira Cabeca",
         "href": "/artists/alcione/voce-me-vira-cabeca"
       }
@@ -108,6 +112,10 @@ export const artistsData: Artist[] = [
     "href": "/artists/ana-carolina",
     "songs": [
       {
+        "title": "Garganta",
+        "href": "/artists/ana-carolina/garganta"
+      },
+      {
         "title": "Quem De Nos Dois La Mia Storia Tra Le Dita",
         "href": "/artists/ana-carolina/quem-de-nos-dois-la-mia-storia-tra-le-dita"
       }
@@ -132,6 +140,10 @@ export const artistsData: Artist[] = [
       {
         "title": "Bom Bocado",
         "href": "/artists/art-popular/bom-bocado"
+      },
+      {
+        "title": "Gandaia 64559",
+        "href": "/artists/art-popular/gandaia-64559"
       },
       {
         "title": "Pimpolho",
@@ -189,6 +201,14 @@ export const artistsData: Artist[] = [
     "href": "/artists/bruno-e-marrone",
     "songs": [
       {
+        "title": "24 Horas De Amor",
+        "href": "/artists/bruno-e-marrone/24-horas-de-amor"
+      },
+      {
+        "title": "A Dama De Vermelho",
+        "href": "/artists/bruno-e-marrone/a-dama-de-vermelho"
+      },
+      {
         "title": "Bijuteria",
         "href": "/artists/bruno-e-marrone/bijuteria"
       },
@@ -197,12 +217,36 @@ export const artistsData: Artist[] = [
         "href": "/artists/bruno-e-marrone/boate-azul"
       },
       {
+        "title": "Choram As Rosas",
+        "href": "/artists/bruno-e-marrone/choram-as-rosas"
+      },
+      {
+        "title": "Deixa",
+        "href": "/artists/bruno-e-marrone/deixa"
+      },
+      {
         "title": "Dormi Na Praca",
         "href": "/artists/bruno-e-marrone/dormi-na-praca"
       },
       {
+        "title": "Fruto Especial",
+        "href": "/artists/bruno-e-marrone/fruto-especial"
+      },
+      {
+        "title": "Inevitavel",
+        "href": "/artists/bruno-e-marrone/inevitavel"
+      },
+      {
         "title": "Por Um Minuto",
         "href": "/artists/bruno-e-marrone/por-um-minuto"
+      },
+      {
+        "title": "Programa De Fim De Semana",
+        "href": "/artists/bruno-e-marrone/programa-de-fim-de-semana"
+      },
+      {
+        "title": "Um Bom Perdedor",
+        "href": "/artists/bruno-e-marrone/um-bom-perdedor"
       },
       {
         "title": "Vida Vazia",
@@ -422,6 +466,17 @@ export const artistsData: Artist[] = [
       {
         "title": "Eu So Quero Um Xodo",
         "href": "/artists/dominguinhos/eu-so-quero-um-xodo"
+      }
+    ]
+  },
+  {
+    "id": "elis-regina",
+    "name": "Elis Regina",
+    "href": "/artists/elis-regina",
+    "songs": [
+      {
+        "title": "Aquarela Do Brasil Nega Do Cabelo Duro",
+        "href": "/artists/elis-regina/aquarela-do-brasil-nega-do-cabelo-duro"
       }
     ]
   },
@@ -1532,8 +1587,28 @@ export const artistsData: Artist[] = [
     "href": "/artists/seu-jorge",
     "songs": [
       {
+        "title": "Alma De Guerreiro",
+        "href": "/artists/seu-jorge/alma-de-guerreiro"
+      },
+      {
+        "title": "Amiga Da Minha Mulher",
+        "href": "/artists/seu-jorge/amiga-da-minha-mulher"
+      },
+      {
         "title": "Burguesinha",
         "href": "/artists/seu-jorge/burguesinha"
+      },
+      {
+        "title": "E Isso Ai",
+        "href": "/artists/seu-jorge/e-isso-ai"
+      },
+      {
+        "title": "Mina Do Condominio",
+        "href": "/artists/seu-jorge/mina-do-condominio"
+      },
+      {
+        "title": "Tive Razao",
+        "href": "/artists/seu-jorge/tive-razao"
       }
     ]
   },
@@ -1654,6 +1729,21 @@ export const artistsData: Artist[] = [
       {
         "title": "Tempo De Aprender",
         "href": "/artists/soweto/tempo-de-aprender"
+      }
+    ]
+  },
+  {
+    "id": "sting",
+    "name": "Sting",
+    "href": "/artists/sting",
+    "songs": [
+      {
+        "title": "Dont Make Me Wait Feat Shaggy",
+        "href": "/artists/sting/dont-make-me-wait-feat-shaggy"
+      },
+      {
+        "title": "Englishman In New York",
+        "href": "/artists/sting/englishman-in-new-york"
       }
     ]
   },
@@ -1784,6 +1874,17 @@ export const artistsData: Artist[] = [
       {
         "title": "Pupila",
         "href": "/artists/vitor-kley/pupila"
+      }
+    ]
+  },
+  {
+    "id": "vixe-mainha",
+    "name": "Vixe Mainha",
+    "href": "/artists/vixe-mainha",
+    "songs": [
+      {
+        "title": "Cafe Com Pao",
+        "href": "/artists/vixe-mainha/cafe-com-pao"
       }
     ]
   },

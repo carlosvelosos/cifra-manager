@@ -1,0 +1,350 @@
+import CifraDisplay from "@/components/cifra-display";
+import FloatingMenu from "@/components/floating-menu";
+import { convertToStructure } from "@/lib/parsers/cifra-converter";
+
+// URL: https://www.cifraclub.com.br/seu-jorge/mina-do-condominio/
+
+const cifra = `Seu Jorge - Mina Do Condominio
+
+[Intro] <b>Bm7</b>  <b>E7(9)</b>  <b>Bm7</b>  <b>E7(9)</b>
+        <b>Bm7</b>  <b>E7(9)</b>  <b>Bm7</b>  <b>E7(9)</b>
+
+[Primeira Parte]
+
+<b>Bm7</b>       <b>E7(9)</b>          <b>Bm7</b>
+    Tô namorando aquela mina
+     <b>E7(9)</b>               <b>Em7(9)</b>
+Mas não sei se ela me namora                
+                      <b>C#m7(5-)</b>
+Mina maneira do condomínio
+    <b>F#7(13-)</b>          <b>Bm7</b>
+Lá do bairro onde eu moro
+
+      <b>E7(9)</b>          <b>Bm7</b>
+Tô namorando aquela mina
+     <b>E7(9)</b>               <b>Em7(9)</b>
+Mas não sei se ela me namora                
+                      <b>C#m7(5-)</b>
+Mina maneira do condomínio
+    <b>F#7(13-)</b>          <b>Bm7</b>
+Lá do bairro onde eu moro
+
+[Segunda Parte]
+
+     <b>E7(9)</b>        <b>Bm7</b>
+Seu cabelo me alucina
+ <b>E7(9)</b>         <b>Em7(9)</b>
+Sua boca me devora
+               <b>C#m7(5-)</b>
+Sua voz me ilumina
+ <b>F#7(13-)</b>          <b>Bm7</b>
+Seu olhar me apavora
+       <b>E7(9)</b>        <b>Bm7</b>
+Me perdi no seu sorriso
+      <b>E7(9)</b>           <b>Em7(9)</b>
+Nem preciso me encontrar
+                    <b>C#m7(5-)</b>
+Não me mostre o paraíso
+       <b>F#7(13-)</b>            <b>Bm7</b>
+Que se eu for, não vou voltar
+         <b>F#7</b>
+Pois eu vou
+<b>Bm7</b>     <b>F#7</b>    
+    Eu vou
+<b>Bm7</b>     <b>F#7</b>    
+    Eu vou
+<b>Bm7</b>     <b>F#7</b>    
+    Eu vou
+
+[Terceira Parte]
+
+<b>Bm7</b>      <b>E7(9)</b>        <b>Bm7</b>
+Eu digo "oi" ela nem nada
+ <b>E7(9)</b>             <b>Bm7</b>
+Passa na minha calçada
+ <b>E7(9)</b>               <b>Em7(9)</b>
+Dou bom dia ela nem liga
+
+Se ela chega eu paro tudo
+                      <b>C#m7(5-)</b>
+Se ela passa eu fico todo
+    <b>F#7(13-)</b>          <b>Bm7</b>  <b>E7(9)</b>   
+Se vem vindo eu faço figa
+
+<b>Bm7</b>          <b>E7(9)</b>             <b>Bm7</b> 
+    Eu mando um beijo ela não pega
+ <b>E7(9)</b>             <b>Bm7</b>
+Pisco olho ela se nega
+   <b>E7(9)</b>           <b>Em7(9)</b>
+Faço pose ela não vê
+
+Jogo charme ela ignora
+                     <b>C#m7(5-)</b>
+Chego junto ela sai fora
+<b>F#7(13-)</b>            <b>Bm7</b>  <b>E7(9)</b>
+Eu escrevo ela não lê
+
+[Refrão]
+
+<b>Bm7</b>              <b>E7(9)</b>                      <b>Bm7</b>
+    Minha mina, minha amiga, minha namorada
+             <b>E7(9)</b>                       <b>Em7(9)</b>
+Minha gata, minha sina do meu condomínio
+                                       <b>C#m7(5-)</b>
+Minha musa, minha vida, minha Monalisa
+              <b>F#7(13-)</b>
+Minha Vênus, minha deusa, quero seu fascínio
+
+<b>Bm7</b>              <b>E7(9)</b>                      <b>Bm7</b>
+    Minha mina, minha amiga, minha namorada
+             <b>E7(9)</b>                       <b>Em7(9)</b>
+Minha gata, minha sina do meu condomínio
+                                       <b>C#m7(5-)</b>
+Minha musa, minha vida, minha Monalisa
+              <b>F#7(13-)</b>
+Minha Vênus, minha deusa, quero seu fascínio
+
+( <b>Bm7</b>  <b>E7(9)</b>  <b>Bm7</b>  <b>E7(9)</b> )
+( <b>Bm7</b>  <b>E7(9)</b>  <b>Bm7</b>  <b>E7(9)</b> )
+( <b>Bm7</b>  <b>E7(9)</b>  <b>Bm7</b>  <b>E7(9)</b> )
+( <b>Bm7</b>  <b>E7(9)</b>  <b>Bm7</b>  <b>E7(9)</b> )
+
+[Primeira Parte]
+
+ <b>Bm7</b>    <b>E7(9)</b>          <b>Bm7</b>
+Tô namorando aquela mina
+         <b>E7(9)</b>           <b>Em7(9)</b>
+Mas não sei se ela me namora                
+                      <b>C#m7(5-)</b>
+Mina maneira do condomínio
+    <b>F#7(13-)</b>          <b>Bm7</b>
+Lá do bairro onde eu moro
+
+      <b>E7(9)</b>          <b>Bm7</b>
+Tô namorando aquela mina
+     <b>E7(9)</b>               <b>Em7(9)</b>
+Mas não sei se ela me namora                
+                      <b>C#m7(5-)</b>
+Mina maneira do condomínio
+    <b>F#7(13-)</b>          <b>Bm7</b>
+Lá do bairro onde eu moro
+
+[Segunda Parte]
+
+    <b>E7(9)</b>               <b>Bm7</b>
+Seu       cabelo me alucina
+ <b>E7(9)</b>         <b>Em7(9)</b>
+Sua boca me devora
+               <b>C#m7(5-)</b>
+Sua voz me ilumina
+    <b>F#7(13-)</b>       <b>Bm7</b>
+Seu olhar me apavora
+       <b>E7(9)</b>        <b>Bm7</b>
+Me perdi no seu sorriso
+ <b>E7(9)</b>                <b>Em7(9)</b>
+Nem preciso me encontrar
+                    <b>C#m7(5-)</b>
+Não me mostre o paraíso
+           <b>F#7(13-)</b>     <b>Bm7</b>
+Que se eu for, não vou voltar
+         <b>F#7</b>
+Pois eu vou
+<b>Bm7</b>     <b>F#7</b>    
+    Eu vou
+<b>Bm7</b>     <b>F#7</b>    
+    Eu vou
+<b>Bm7</b>     <b>F#7</b>    
+    Eu vou
+
+[Terceira Parte]
+
+<b>Bm7</b>      <b>E7(9)</b>        <b>Bm7</b>
+Eu digo "oi" ela nem nada
+ <b>E7(9)</b>             <b>Bm7</b>
+Passa na minha calçada
+ <b>E7(9)</b>               <b>Em7(9)</b>
+Dou bom dia ela nem liga
+
+Se ela chega eu paro tudo
+                      <b>C#m7(5-)</b>
+Se ela passa eu fico todo
+    <b>F#7(13-)</b>          <b>Bm7</b>  <b>E7(9)</b>   
+Se vem vindo eu faço figa
+
+<b>Bm7</b>          <b>E7(9)</b>             <b>Bm7</b> 
+    Eu mando um beijo ela não pega
+ <b>E7(9)</b>             <b>Bm7</b>
+Pisco olho ela se nega
+   <b>E7(9)</b>           <b>Em7(9)</b>
+Faço pose ela não vê
+
+Jogo charme ela ignora
+                     <b>C#m7(5-)</b>
+Chego junto ela sai fora
+<b>F#7(13-)</b>            <b>Bm7</b>  <b>E7(9)</b>
+Eu escrevo ela não lê
+
+[Refrão]
+
+<b>Bm7</b>              <b>E7(9)</b>                      <b>Bm7</b>
+    Minha mina, minha amiga, minha namorada
+             <b>E7(9)</b>                       <b>Em7(9)</b>
+Minha gata, minha sina do meu condomínio
+                                       <b>C#m7(5-)</b>
+Minha musa, minha vida, minha Monalisa
+              <b>F#7(13-)</b>
+Minha Vênus, minha deusa, quero seu fascínio
+
+<b>Bm7</b>              <b>E7(9)</b>                      <b>Bm7</b>
+    Minha mina, minha amiga, minha namorada
+             <b>E7(9)</b>                       <b>Em7(9)</b>
+Minha gata, minha sina do meu condomínio
+                                       <b>C#m7(5-)</b>
+Minha musa, minha vida, minha Monalisa
+              <b>F#7(13-)</b>
+Minha Vênus, minha deusa, quero seu fascínio
+
+<b>Bm7</b>  <b>E7(9)</b>                <b>Bm7</b>
+           Minha namorada
+<b>E7(9)</b>                   <b>Em7(9)</b>
+      Do meu condomínio
+               <b>C#m7(5-)</b>
+Minha Monalisa
+<b>F#7(13-)</b>
+         Quero seu fascínio
+
+<b>Bm7</b>  <b>E7(9)</b>                <b>Bm7</b>
+           Minha namorada
+<b>E7(9)</b>                   <b>Em7(9)</b>
+      Do meu condomínio
+               <b>C#m7(5-)</b>
+Minha Monalisa
+<b>F#7(13-)</b>
+         Quero seu fascínio
+
+<b>Bm7</b>              <b>E7(9)</b>                      <b>Bm7</b>
+    Minha mina, minha amiga, minha namorada
+             <b>E7(9)</b>                       <b>Em7(9)</b>
+Minha gata, minha sina do meu condomínio
+                                       <b>C#m7(5-)</b>
+Minha musa, minha vida, minha Monalisa
+              <b>F#7(13-)</b>
+Minha Vênus, minha deusa, quero seu fascínio
+
+<b>Bm7</b>              <b>E7(9)</b>                      <b>Bm7</b>
+    Minha mina, minha amiga, minha namorada
+             <b>E7(9)</b>                       <b>Em7(9)</b>
+Minha gata, minha sina do meu condomínio
+                                       <b>C#m7(5-)</b>
+Minha musa, minha vida, minha Monalisa
+              <b>F#7(13-)</b>
+Minha Vênus, minha deusa, quero seu fascínio
+
+<b>Bm7</b>  <b>E7(9)</b>                <b>Bm7</b>
+           Minha namorada
+<b>E7(9)</b>                   <b>Em7(9)</b>
+      Do meu condomínio
+               <b>C#m7(5-)</b>
+Minha Monalisa
+<b>F#7(13-)</b>
+         Quero seu fascínio
+
+<b>Bm7</b>  <b>E7(9)</b>                <b>Bm7</b>
+           Minha namorada
+<b>E7(9)</b>                   <b>Em7(9)</b>
+      Do meu condomínio
+               <b>C#m7(5-)</b>
+Minha Monalisa
+<b>F#7(13-)</b>
+         Quero seu fascínio
+
+<b>Bm7</b>  <b>E7(9)</b>                <b>Bm7</b>
+           Minha namorada
+<b>E7(9)</b>                   <b>Em7(9)</b>
+      Do meu condomínio
+               <b>C#m7(5-)</b>
+Minha Monalisa
+<b>F#7(13-)</b>
+         Quero seu fascínio
+
+<b>Bm7</b>  <b>E7(9)</b>                <b>Bm7</b>
+           Minha namorada
+<b>E7(9)</b>                   <b>Em7(9)</b>
+      Do meu condomínio
+               <b>C#m7(5-)</b>
+Minha Monalisa
+<b>F#7(13-)</b>
+         Quero seu fascínio
+
+<b>Bm7</b>  <b>E7(9)</b>                <b>Bm7</b>
+           Minha namorada
+<b>E7(9)</b>                   <b>Em7(9)</b>
+      Do meu condomínio
+               <b>C#m7(5-)</b>
+Minha Monalisa
+<b>F#7(13-)</b>
+         Quero seu fascínio
+
+<b>Bm7</b>  <b>E7(9)</b>                <b>Bm7</b>
+           Minha namorada
+<b>E7(9)</b>                   <b>Em7(9)</b>
+      Do meu condomínio
+               <b>C#m7(5-)</b>
+Minha Monalisa
+<b>F#7(13-)</b>
+         Quero seu fascínio
+
+<b>Bm7</b>              <b>E7(9)</b>                      <b>Bm7</b>
+    Minha mina, minha amiga, minha namorada
+             <b>E7(9)</b>                       <b>Em7(9)</b>
+Minha gata, minha sina do meu condomínio
+                                       <b>C#m7(5-)</b>
+Minha musa, minha vida, minha Monalisa
+              <b>F#7(13-)</b>
+Minha Vênus, minha deusa, quero seu fascínio
+
+<b>Bm7</b>              <b>E7(9)</b>                      <b>Bm7</b>
+    Minha mina, minha amiga, minha namorada
+             <b>E7(9)</b>                       <b>Em7(9)</b>
+Minha gata, minha sina do meu condomínio
+                                       <b>C#m7(5-)</b>
+Minha musa, minha vida, minha Monalisa
+              <b>F#7(13-)</b>
+Minha Vênus, minha deusa, quero seu fascínio
+
+<b>Bm7</b>  <b>E7(9)</b>                <b>Bm7</b>
+           Minha namorada
+<b>E7(9)</b>                   <b>Em7(9)</b>
+      Do meu condomínio
+               <b>C#m7(5-)</b>
+Minha Monalisa
+<b>F#7(13-)</b>                    <b>Bm7</b>
+         Quero seu fascínio`;
+
+const [title, ...restOfCifra] = cifra.split("\n\n");
+const chordsSectionIndex = restOfCifra.findIndex((line) =>
+  line.includes("----------------- Acordes -----------------")
+);
+const mainCifra =
+  chordsSectionIndex === -1
+    ? restOfCifra.join("\n\n")
+    : restOfCifra.slice(0, chordsSectionIndex).join("\n\n");
+
+export default function MinaDoCondominioPage() {
+  // Convert HTML to structured data
+  const cifraStructure = convertToStructure(
+    mainCifra || "",
+    title || "",
+    "https://www.cifraclub.com.br/seu-jorge/mina-do-condominio/"
+  );
+
+  return (
+    <>
+      <CifraDisplay
+        title={title || ""}
+        cifraData={cifraStructure}
+      />
+      <FloatingMenu />
+    </>
+  );
+}
