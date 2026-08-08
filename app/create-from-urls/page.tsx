@@ -46,6 +46,12 @@ interface CreateDoneData {
   dataRegenError?: string;
 }
 
+interface ConfirmedCreationSummary {
+  selectedCount: number;
+  overwriteCount: number;
+  orderedUrls: string[];
+}
+
 export default function CreateFromUrlsPage() {
   const [urls, setUrls] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
@@ -54,7 +60,8 @@ export default function CreateFromUrlsPage() {
   const [creationResults, setCreationResults] = useState<CreationResult[]>([]);
   const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
   const [overwriteUrls, setOverwriteUrls] = useState<Set<string>>(new Set());
-  const [createDecision, setCreateDecision] = useState("");
+  const [confirmedCreationSummary, setConfirmedCreationSummary] =
+    useState<ConfirmedCreationSummary | null>(null);
   const [logLines, setLogLines] = useState<string[]>([]);
 
   const appendLog = (message: string) => {
@@ -141,6 +148,7 @@ export default function CreateFromUrlsPage() {
     setCreationResults([]);
     setSelectedUrls(new Set());
     setOverwriteUrls(new Set());
+    setConfirmedCreationSummary(null);
     setLogLines([]);
 
     try {
@@ -262,6 +270,13 @@ export default function CreateFromUrlsPage() {
       return;
     }
 
+    setConfirmedCreationSummary({
+      selectedCount: pagesToCreate.length,
+      overwriteCount: pagesToCreate.filter((page) =>
+        overwriteUrls.has(page.url),
+      ).length,
+      orderedUrls: pagesToCreate.map((page) => page.url),
+    });
     setIsCreating(true);
     appendLog(`CREATE: start selected=${pagesToCreate.length}`);
     pagesToCreate.forEach((page, index) => {
@@ -368,35 +383,6 @@ export default function CreateFromUrlsPage() {
     setOverwriteUrls(newOverwrite);
   };
 
-  const submitCreateDecision = () => {
-    const decision = createDecision.trim().toLowerCase();
-
-    if (decision === "y" || decision === "yes") {
-      appendLog(
-        `PROMPT: Proceed to create ${selectedUrls.size} page(s)? [Y/N]`,
-      );
-      appendLog("ANSWER: Y");
-      setCreateDecision("");
-      void handleCreate();
-      return;
-    }
-
-    if (decision === "n" || decision === "no") {
-      appendLog(
-        `PROMPT: Proceed to create ${selectedUrls.size} page(s)? [Y/N]`,
-      );
-      appendLog("ANSWER: N");
-      appendLog("CREATE: cancelled by user");
-      setCreateDecision("");
-      return;
-    }
-
-    appendLog(
-      `ANSWER ERROR: invalid response "${createDecision}" (use Y or N)`,
-    );
-    setCreateDecision("");
-  };
-
   return (
     <div className="container mx-auto py-8 px-4 max-w-6xl">
       <div className="mb-8">
@@ -447,131 +433,142 @@ export default function CreateFromUrlsPage() {
       {processedUrls.length > 0 && (
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-2">Processing Results</h2>
-          <p className="mb-3 text-gray-700">
-            Review each URL result and select which pages to create.
-          </p>
-          <div className="space-y-6">
-            {processedUrls.map((result, index) => (
-              <div key={index}>
-                <div className="font-semibold">
-                  {result.artist || "Unknown Artist"} -{" "}
-                  {result.song || "Unknown Song"}
-                </div>
-                <div>Status: {result.status}</div>
-                {(result.status === "success" ||
-                  result.status === "exists") && (
-                  <div className="mt-1">
-                    <label className="inline-flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={selectedUrls.has(result.url)}
-                        onChange={() => toggleSelection(result.url)}
-                      />
-                      Select this URL for creation
-                    </label>
-                  </div>
-                )}
-                <div className="text-sm">
-                  <a
-                    href={result.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 hover:text-blue-600 break-all"
-                  >
-                    {result.url}
-                    <ExternalLink className="w-3 h-3 flex-shrink-0" />
-                  </a>
-                </div>
-
-                {result.error && <div>Error: {result.error}</div>}
-
-                {result.status === "success" && (
-                  <div className="text-sm mt-1">
-                    <div>
-                      Artist: {result.artist} (
-                      {result.artistExists ? "exists" : "will be created"})
+          {!confirmedCreationSummary ? (
+            <>
+              <p className="mb-3 text-gray-700">
+                Review each URL result and select which pages to create.
+              </p>
+              <div className="space-y-6">
+                {processedUrls.map((result, index) => (
+                  <div key={index}>
+                    <div className="font-semibold">
+                      {result.artist || "Unknown Artist"} -{" "}
+                      {result.song || "Unknown Song"}
                     </div>
-                    {result.aliasResolved && (
-                      <div>Alias mapped from: {result.originalSlug}</div>
-                    )}
-                    {result.suggestions && result.suggestions.length > 0 && (
-                      <div>
-                        Possible match: {result.suggestions.join(", ")} (add
-                        alias in lib/artist-aliases.ts if needed)
+                    <div>Status: {result.status}</div>
+                    {(result.status === "success" ||
+                      result.status === "exists") && (
+                      <div className="mt-1">
+                        <label className="inline-flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedUrls.has(result.url)}
+                            onChange={() => toggleSelection(result.url)}
+                          />
+                          Select this URL for creation
+                        </label>
                       </div>
                     )}
-                    <div>
-                      Song: {result.song} (
-                      {result.songExists ? "exists" : "will be created"})
+                    <div className="text-sm">
+                      <a
+                        href={result.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 hover:text-blue-600 break-all"
+                      >
+                        {result.url}
+                        <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                      </a>
                     </div>
-                    <div>
-                      Location: /artists/{result.artistSlug}/{result.songSlug}
-                    </div>
-                  </div>
-                )}
 
-                {result.status === "exists" && (
-                  <div className="text-sm mt-1 space-y-1">
-                    <div>
-                      Song exists at: {result.songPath || "(path unavailable)"}
-                    </div>
-                    <label className="inline-flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        id={`overwrite-${index}`}
-                        checked={overwriteUrls.has(result.url)}
-                        onChange={() => toggleOverwrite(result.url)}
-                      />
-                      Overwrite existing song with new content
-                    </label>
+                    {result.error && <div>Error: {result.error}</div>}
+
+                    {result.status === "success" && (
+                      <div className="text-sm mt-1">
+                        <div>
+                          Artist: {result.artist} (
+                          {result.artistExists ? "exists" : "will be created"})
+                        </div>
+                        {result.aliasResolved && (
+                          <div>Alias mapped from: {result.originalSlug}</div>
+                        )}
+                        {result.suggestions &&
+                          result.suggestions.length > 0 && (
+                            <div>
+                              Possible match: {result.suggestions.join(", ")}{" "}
+                              (add alias in lib/artist-aliases.ts if needed)
+                            </div>
+                          )}
+                        <div>
+                          Song: {result.song} (
+                          {result.songExists ? "exists" : "will be created"})
+                        </div>
+                        <div>
+                          Location: /artists/{result.artistSlug}/
+                          {result.songSlug}
+                        </div>
+                      </div>
+                    )}
+
+                    {result.status === "exists" && (
+                      <div className="text-sm mt-1 space-y-1">
+                        <div>
+                          Song exists at:{" "}
+                          {result.songPath || "(path unavailable)"}
+                        </div>
+                        <label className="inline-flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            id={`overwrite-${index}`}
+                            checked={overwriteUrls.has(result.url)}
+                            onChange={() => toggleOverwrite(result.url)}
+                          />
+                          Overwrite existing song with new content
+                        </label>
+                      </div>
+                    )}
                   </div>
-                )}
+                ))}
               </div>
-            ))}
-          </div>
 
-          {(processedUrls.some(
-            (r) => r.status === "success" && !r.songExists,
-          ) ||
-            processedUrls.some((r) => r.status === "exists")) && (
-            <div className="mt-6">
+              {(processedUrls.some(
+                (r) => r.status === "success" && !r.songExists,
+              ) ||
+                processedUrls.some((r) => r.status === "exists")) && (
+                <div className="mt-6">
+                  <p>
+                    Selected: {selectedUrls.size} page(s)
+                    {overwriteUrls.size > 0 &&
+                      ` (${overwriteUrls.size} marked for overwrite)`}
+                  </p>
+                  <p className="text-sm text-gray-700 mb-3">
+                    Confirm creation of selected URLs in order.
+                  </p>
+                  <Button
+                    onClick={() => void handleCreate()}
+                    disabled={isCreating || selectedUrls.size === 0}
+                  >
+                    {isCreating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      "Create Selected Pages"
+                    )}
+                  </Button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="space-y-2 text-sm text-gray-800">
+              <p className="font-medium">Creation confirmed</p>
+              <p>Selected: {confirmedCreationSummary.selectedCount} page(s)</p>
               <p>
-                Selected: {selectedUrls.size} page(s)
-                {overwriteUrls.size > 0 &&
-                  ` (${overwriteUrls.size} marked for overwrite)`}
+                Overwrite enabled: {confirmedCreationSummary.overwriteCount}{" "}
+                page(s)
               </p>
-              <p className="text-sm text-gray-700 mb-3">
-                Proceed to create selected URLs in order? [Y/N]
+              <p>
+                Ordered URLs: {confirmedCreationSummary.orderedUrls.length}{" "}
+                total
               </p>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={createDecision}
-                  onChange={(e) => setCreateDecision(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      submitCreateDecision();
-                    }
-                  }}
-                  placeholder="Type Y or N"
-                  className="w-40 rounded border px-2 py-2 font-mono text-sm"
-                  disabled={isCreating || selectedUrls.size === 0}
-                />
-                <Button
-                  onClick={submitCreateDecision}
-                  disabled={isCreating || selectedUrls.size === 0}
-                >
-                  {isCreating ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    "Submit"
-                  )}
-                </Button>
-              </div>
+              {creationResults.length > 0 && (
+                <p>
+                  Result:{" "}
+                  {creationResults.filter((result) => result.success).length}/
+                  {creationResults.length} created successfully
+                </p>
+              )}
             </div>
           )}
         </section>
