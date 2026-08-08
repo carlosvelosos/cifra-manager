@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { usePathname } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useHighlightSettings } from "@/lib/highlight-context";
 import { useChords } from "@/lib/chords-context";
@@ -16,9 +17,58 @@ import { extractUniqueChords } from "@/lib/parsers/cifra-html-parser";
 interface CifraDisplayProps {
   title: string;
   cifraData: CifraStructure;
+  artistSlug?: string;
+  songSlug?: string;
+  columnCountOverride?: 1 | 2 | 3 | 4 | null;
 }
 
-export default function CifraDisplay({ title, cifraData }: CifraDisplayProps) {
+export default function CifraDisplay({
+  title,
+  cifraData,
+  artistSlug,
+  songSlug,
+  columnCountOverride = null,
+}: CifraDisplayProps) {
+  const pathname = usePathname();
+  const [selectedColumnCount, setSelectedColumnCount] = React.useState<
+    1 | 2 | 3 | 4 | null
+  >(columnCountOverride);
+
+  React.useEffect(() => {
+    setSelectedColumnCount(columnCountOverride);
+  }, [columnCountOverride]);
+
+  React.useEffect(() => {
+    const handleSongLayoutChange = (event: Event) => {
+      const columnCount = (event as CustomEvent<1 | 2 | 3 | 4 | null>).detail;
+      setSelectedColumnCount(columnCount);
+    };
+
+    window.addEventListener("song-layout-changed", handleSongLayoutChange);
+    return () =>
+      window.removeEventListener("song-layout-changed", handleSongLayoutChange);
+  }, []);
+
+  // Compatibility path for existing generated pages that do not yet pass
+  // route metadata. New generated pages resolve this on the server.
+  React.useEffect(() => {
+    if (process.env.NODE_ENV !== "development" || artistSlug || songSlug) return;
+
+    const parts = pathname.split("/").filter(Boolean);
+    if (parts[0] !== "artists" || !parts[1] || !parts[2]) return;
+
+    fetch(
+      `/api/song-layout?artistSlug=${encodeURIComponent(parts[1])}&songSlug=${encodeURIComponent(parts[2])}`,
+      { cache: "no-store" },
+    )
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { columnCount?: 1 | 2 | 3 | 4 | null } | null) => {
+        if (data && "columnCount" in data) {
+          setSelectedColumnCount(data.columnCount ?? null);
+        }
+      })
+      .catch((error) => console.error("Failed to load song layout:", error));
+  }, [artistSlug, pathname, songSlug]);
   // Get highlight settings from context
   const {
     tabHighlightEnabled,
@@ -193,7 +243,11 @@ export default function CifraDisplay({ title, cifraData }: CifraDisplayProps) {
           )}
         </CardHeader>
         <CardContent className="flex-grow flex flex-col overflow-auto">
-          <TraditionalRenderer cifra={cifraData} preferences={preferences} />
+          <TraditionalRenderer
+            cifra={cifraData}
+            preferences={preferences}
+            columnCountOverride={selectedColumnCount}
+          />
         </CardContent>
       </Card>
       <KeyboardNavigationIndicator />

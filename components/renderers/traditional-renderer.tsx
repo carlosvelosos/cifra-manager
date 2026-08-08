@@ -20,6 +20,7 @@ import { useHighlightSettings } from "@/lib/highlight-context";
 interface TraditionalRendererProps {
   cifra: CifraStructure;
   preferences: CifraPreferences;
+  columnCountOverride?: 1 | 2 | 3 | 4 | null;
 }
 
 interface RenderableLine {
@@ -36,6 +37,7 @@ interface RenderableLine {
 export function TraditionalRenderer({
   cifra,
   preferences,
+  columnCountOverride = null,
 }: TraditionalRendererProps) {
   const { parteHideEnabled } = useHighlightSettings();
 
@@ -166,12 +168,23 @@ export function TraditionalRenderer({
     });
   });
 
-  // Split lines into columns based on line count (like legacy implementation)
+  // Split lines into columns based on line count (like legacy implementation),
+  // unless a development-only per-song override was supplied.
   const MAX_LINES_PER_COLUMN = 30;
   const numberOfLines = allLines.length;
   let columns: RenderableLine[][] = [];
+  const splitIntoColumns = (count: number): RenderableLine[][] => {
+    if (count === 1) return [allLines];
 
-  if (numberOfLines <= MAX_LINES_PER_COLUMN * 1.2) {
+    const linesPerCol = Math.ceil(numberOfLines / count);
+    return Array.from({ length: count }, (_, index) =>
+      allLines.slice(index * linesPerCol, (index + 1) * linesPerCol),
+    );
+  };
+
+  if (columnCountOverride !== null) {
+    columns = splitIntoColumns(columnCountOverride);
+  } else if (numberOfLines <= MAX_LINES_PER_COLUMN * 1.2) {
     // 1 column
     columns = [allLines];
   } else if (numberOfLines <= MAX_LINES_PER_COLUMN * 2.2) {

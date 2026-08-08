@@ -21,7 +21,7 @@ interface CreatePageRequest {
 }
 
 // Template for the song page.tsx file (NEW FORMAT with structured data)
-const pageTemplate = `import CifraDisplay from "@/components/cifra-display";
+const pageTemplate = `import SongPageDisplay from "@/components/song-page-display";
 import FloatingMenu from "@/components/floating-menu";
 import { convertToStructure } from "@/lib/parsers/cifra-converter";
 
@@ -48,9 +48,11 @@ export default function COMPONENT_NAME() {
 
   return (
     <>
-      <CifraDisplay
+      <SongPageDisplay
         title={title || ""}
         cifraData={cifraStructure}
+        artistSlug="ARTIST_SLUG"
+        songSlug="SONG_SLUG"
       />
       <FloatingMenu />
     </>
@@ -155,6 +157,7 @@ function createSongPage(
   artistDisplayName?: string,
 ): { success: boolean; error?: string } {
   try {
+    const artistSlug = path.basename(artistPath);
     const songPath = path.join(artistPath, songSlug);
     const pagePath = path.join(songPath, "page.tsx");
 
@@ -192,7 +195,9 @@ function createSongPage(
     const pageContent = pageTemplate
       .replace(/URL_PLACEHOLDER/g, url)
       .replace("CIFRA_CONTENT", escapedCifraContent)
-      .replace("COMPONENT_NAME", componentName);
+      .replace("COMPONENT_NAME", componentName)
+      .replace(/ARTIST_SLUG/g, artistSlug)
+      .replace(/SONG_SLUG/g, songSlug);
 
     // Write page.tsx file (overwrite if exists and overwrite=true)
     fs.writeFileSync(pagePath, pageContent, "utf8");

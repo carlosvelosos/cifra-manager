@@ -19,6 +19,7 @@ import { useOnClickOutside } from "usehooks-ts";
 import { useHighlightSettings } from "@/lib/highlight-context";
 import { useChords } from "@/lib/chords-context";
 import { useTheme } from "@/lib/theme-context";
+import SongLayoutControl from "@/components/song-layout-control";
 
 export default function FloatingMenu() {
   const router = useRouter();
@@ -44,6 +45,9 @@ export default function FloatingMenu() {
   const [currentSongIndex, setCurrentSongIndex] = useState(-1);
   const [artist, setArtist] = useState<string>("");
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
+  const [songColumnCount, setSongColumnCount] = useState<1 | 2 | 3 | 4 | null>(
+    null,
+  );
   const [autoAdvanceEnabled, setAutoAdvanceEnabled] = useState(() => {
     if (typeof window !== "undefined") {
       return localStorage.getItem("autoAdvanceEnabled") === "true";
@@ -61,6 +65,12 @@ export default function FloatingMenu() {
   const [isNavigating, setIsNavigating] = useState(false);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const routeParts = pathname.split("/").filter(Boolean);
+  const currentArtistSlug =
+    routeParts[0] === "artists" ? routeParts[1] : undefined;
+  const currentSongSlug =
+    routeParts[0] === "artists" ? routeParts[2] : undefined;
+  const isOnSongPage = Boolean(currentArtistSlug && currentSongSlug);
   // Close settings menu when clicking outside
   useOnClickOutside(settingsMenuRef as React.RefObject<HTMLElement>, () => {
     setShowSettingsMenu(false);
@@ -79,6 +89,27 @@ export default function FloatingMenu() {
       }
     }
   }, [pathname]);
+
+  useEffect(() => {
+    if (
+      process.env.NODE_ENV !== "development" ||
+      !currentArtistSlug ||
+      !currentSongSlug
+    ) {
+      setSongColumnCount(null);
+      return;
+    }
+
+    fetch(
+      `/api/song-layout?artistSlug=${encodeURIComponent(currentArtistSlug)}&songSlug=${encodeURIComponent(currentSongSlug)}`,
+      { cache: "no-store" },
+    )
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { columnCount?: 1 | 2 | 3 | 4 | null } | null) => {
+        setSongColumnCount(data?.columnCount ?? null);
+      })
+      .catch((error) => console.error("Failed to load song layout:", error));
+  }, [currentArtistSlug, currentSongSlug]);
   // Save settings to localStorage
   useEffect(() => {
     localStorage.setItem("autoAdvanceEnabled", autoAdvanceEnabled.toString());
@@ -252,7 +283,6 @@ export default function FloatingMenu() {
     }
   };
   // Show navigation tabs only on song pages
-  const isOnSongPage = pathname.split("/").length > 3;
   const { prevSong, nextSong } = getPrevNextInfo();
   const tabs = isOnSongPage
     ? [
@@ -347,6 +377,21 @@ export default function FloatingMenu() {
                   )}
                 </div>
               )}
+              {process.env.NODE_ENV === "development" &&
+                isOnSongPage &&
+                currentArtistSlug &&
+                currentSongSlug && (
+                  <div className="pb-3 border-b">
+                    <SongLayoutControl
+                      artistSlug={currentArtistSlug}
+                      songSlug={currentSongSlug}
+                      value={songColumnCount}
+                      onChange={(value) =>
+                        setSongColumnCount(value as 1 | 2 | 3 | 4 | null)
+                      }
+                    />
+                  </div>
+                )}
               {/* Theme toggle */}
               <div className="space-y-2 pb-3 border-b">
                 <div className="text-xs font-medium text-foreground mb-2">
