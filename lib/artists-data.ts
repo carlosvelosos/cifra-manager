@@ -1745,6 +1745,10 @@ export const artistsData: Artist[] = [
     "href": "/artists/sorriso-maroto",
     "songs": [
       {
+        "title": "A Primeira Namorada",
+        "href": "/artists/sorriso-maroto/a-primeira-namorada"
+      },
+      {
         "title": "Ainda Gosto De Voce",
         "href": "/artists/sorriso-maroto/ainda-gosto-de-voce"
       },
