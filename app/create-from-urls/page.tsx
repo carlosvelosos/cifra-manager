@@ -117,6 +117,7 @@ export default function CreateFromUrlsPage() {
     const originalXhrOpen = XMLHttpRequest.prototype.open;
     const originalXhrSend = XMLHttpRequest.prototype.send;
     const originalConsoleInfo = console.info.bind(console);
+    const createFromUrlsCallerCounts = new Map<string, number>();
 
     const shouldLogMonitorEvent = () => {
       const state = devMonitorStateRef.current;
@@ -137,14 +138,35 @@ export default function CreateFromUrlsPage() {
 
     const classifyUrl = (input: string) => {
       const isRsc = input.includes("/create-from-urls?_rsc=");
+      const isCreateFromUrlsRequest = input.includes("/create-from-urls");
       const isRelevant =
         isRsc ||
         input.includes("/api/process-urls") ||
         input.includes("/api/create-pages") ||
         input.includes("/_next/") ||
-        input.includes("/create-from-urls");
+        isCreateFromUrlsRequest;
 
-      return { isRsc, isRelevant };
+      return { isRsc, isRelevant, isCreateFromUrlsRequest };
+    };
+
+    const captureCallerSummary = () => {
+      const stackLines = (
+        new Error("create-from-urls caller trace").stack || ""
+      )
+        .split("\n")
+        .slice(2, 8)
+        .map((line) => line.trim());
+      const signature = stackLines[0] || "unknown-caller";
+      const previousCount = createFromUrlsCallerCounts.get(signature) || 0;
+      const nextCount = previousCount + 1;
+      createFromUrlsCallerCounts.set(signature, nextCount);
+
+      return {
+        signature,
+        stackPreview: stackLines,
+        count: nextCount,
+        shouldLog: nextCount <= 3 || nextCount % 10 === 0,
+      };
     };
 
     monitorLog(`mounted pathname=${window.location.pathname}`);
@@ -193,7 +215,8 @@ export default function CreateFromUrlsPage() {
       const method =
         init?.method ||
         (typeof input === "object" && "method" in input ? input.method : "GET");
-      const { isRsc, isRelevant } = classifyUrl(rawUrl);
+      const { isRsc, isRelevant, isCreateFromUrlsRequest } =
+        classifyUrl(rawUrl);
       const startedAt = performance.now();
 
       if (isRelevant) {
@@ -202,6 +225,19 @@ export default function CreateFromUrlsPage() {
           devMonitorStateRef.current.rscRequests += 1;
         }
         monitorLog(`fetch:start method=${method} url=${rawUrl}`);
+
+        if (isCreateFromUrlsRequest && !isRsc) {
+          const caller = captureCallerSummary();
+          if (caller.shouldLog) {
+            monitorLog(
+              `fetch:caller method=${method} url=${rawUrl} signatureCount=${caller.count}`,
+              {
+                signature: caller.signature,
+                stackPreview: caller.stackPreview,
+              },
+            );
+          }
+        }
       }
 
       const response = await originalFetch(input, init);
@@ -247,7 +283,7 @@ export default function CreateFromUrlsPage() {
     ) {
       const method = this.__cfuMethod || "GET";
       const url = this.__cfuUrl || "unknown";
-      const { isRsc, isRelevant } = classifyUrl(url);
+      const { isRsc, isRelevant, isCreateFromUrlsRequest } = classifyUrl(url);
 
       if (isRelevant) {
         this.__cfuStartedAt = performance.now();
@@ -258,6 +294,19 @@ export default function CreateFromUrlsPage() {
         monitorLog(
           `xhr:start method=${method} url=${url}${body ? ` bodyType=${typeof body}` : ""}`,
         );
+
+        if (isCreateFromUrlsRequest && !isRsc) {
+          const caller = captureCallerSummary();
+          if (caller.shouldLog) {
+            monitorLog(
+              `xhr:caller method=${method} url=${url} signatureCount=${caller.count}`,
+              {
+                signature: caller.signature,
+                stackPreview: caller.stackPreview,
+              },
+            );
+          }
+        }
 
         this.addEventListener(
           "loadend",
