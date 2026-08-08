@@ -99,7 +99,21 @@ async function writeFileIfChanged(outputPath, nextContent) {
     return { written: false };
   }
 
-  await fs.writeFile(outputPath, nextContent, OUTPUT_ENCODING);
+  const tempPath = `${outputPath}.tmp-${process.pid}-${Date.now()}`;
+  await fs.writeFile(tempPath, nextContent, OUTPUT_ENCODING);
+
+  try {
+    await fs.rename(tempPath, outputPath);
+  } catch (error) {
+    // On Windows, rename may fail if destination already exists.
+    if (error && (error.code === "EEXIST" || error.code === "EPERM")) {
+      await fs.unlink(outputPath);
+      await fs.rename(tempPath, outputPath);
+    } else {
+      throw error;
+    }
+  }
+
   logScript("Wrote output file", {
     outputPath,
     nextBytes: Buffer.byteLength(nextContent, OUTPUT_ENCODING),
