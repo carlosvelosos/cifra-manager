@@ -65,7 +65,8 @@ function extractChordDefinitions(html: string): ChordDefinition[] {
   // NOTE: the suffix character class must include # and b to handle sharp/flat bass notes (e.g. A/C#)
   // and + to handle augmented shorthand like B5+, Eb5+, C+
   // and °, ø, △, Δ for diminished/half-dim/major7 symbols (e.g. D#°, Cø, C△7)
-  const chordRegex = /<b>([A-G][#b]?(?:[a-zA-Z0-9#b\-/()+°øΔ△]+)?)<\/b>/g;
+  const chordRegex =
+    /<b\b[^>]*>([A-G][#b]?(?:[a-zA-Z0-9#b\-/()+°øΔ△]+)?)<\/b>/g;
 
   let match;
   while ((match = chordRegex.exec(html)) !== null) {
@@ -281,7 +282,7 @@ function processLyricsLine(parsedLine: ParsedLine): LyricsLine {
     console.log(`🎼 Chord-only line rawText:`, rawText.substring(0, 100));
 
     // Find each <b> tag and its position in the display
-    const chordRegex = /<b>([^<]+)<\/b>/g;
+    const chordRegex = /<b\b[^>]*>([^<]+)<\/b>/g;
     let match;
     let chordIndex = 0;
 

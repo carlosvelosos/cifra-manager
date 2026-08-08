@@ -147,8 +147,8 @@ function parseLine(line: string): ParsedLine {
     content: string;
   }> = [];
 
-  // Find all <b> tags (chords)
-  const chordRegex = /<b>([^<]+)<\/b>/gi;
+  // Find all <b> tags (chords), including tags with attributes
+  const chordRegex = /<b\b[^>]*>([^<]+)<\/b>/gi;
   let chordMatch;
   while ((chordMatch = chordRegex.exec(line)) !== null) {
     segments.push({
@@ -180,10 +180,12 @@ function parseLine(line: string): ParsedLine {
     // Add text before this segment
     if (segment.start > lastEnd) {
       const text = line.substring(lastEnd, segment.start);
-      if (text.trim()) {
+      const strippedText = stripHTML(text);
+      // Preserve whitespace-only text segments to keep chord alignment positions.
+      if (strippedText.length > 0) {
         elements.push({
           type: "text",
-          content: stripHTML(text),
+          content: strippedText,
         });
       }
     }
@@ -209,10 +211,12 @@ function parseLine(line: string): ParsedLine {
   // Add remaining text
   if (lastEnd < line.length) {
     const text = line.substring(lastEnd);
-    if (text.trim()) {
+    const strippedText = stripHTML(text);
+    // Preserve whitespace-only text segments to keep chord alignment positions.
+    if (strippedText.length > 0) {
       elements.push({
         type: "text",
-        content: stripHTML(text),
+        content: strippedText,
       });
     }
   }
@@ -299,7 +303,7 @@ function stripHTML(html: string): string {
  */
 export function extractChords(line: string): string[] {
   const chords: string[] = [];
-  const chordRegex = /<b>([^<]+)<\/b>/gi;
+  const chordRegex = /<b\b[^>]*>([^<]+)<\/b>/gi;
   let match;
 
   while ((match = chordRegex.exec(line)) !== null) {
@@ -374,7 +378,7 @@ export function parseChordDefinition(
  */
 export function extractUniqueChords(html: string): string[] {
   const seen = new Set<string>();
-  const chordRegex = /<b>([^<]+)<\/b>/gi;
+  const chordRegex = /<b\b[^>]*>([^<]+)<\/b>/gi;
   let match;
 
   while ((match = chordRegex.exec(html)) !== null) {

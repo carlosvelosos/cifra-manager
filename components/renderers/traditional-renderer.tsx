@@ -114,7 +114,11 @@ export function TraditionalRenderer({
             // Text line
             allLines.push({
               type: "lyrics-line",
-              content: <div className="text-line">{line.text || "\u00A0"}</div>,
+              content: (
+                <div className="text-line whitespace-pre">
+                  {line.text || "\u00A0"}
+                </div>
+              ),
               key: `${sectionIdx}-${blockIdx}-${lineIdx}-text`,
             });
           }
