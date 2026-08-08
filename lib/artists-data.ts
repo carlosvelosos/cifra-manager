@@ -1,6 +1,6 @@
 // Static artists data generated from the file system
 // This ensures the data is available even in deployed environments
-// Generated on: 2026-08-08T06:09:08.986Z
+// Generated on: 2026-08-08T09:35:41.737Z
 
 export interface Song {
   title: string;
@@ -1744,6 +1744,18 @@ export const artistsData: Artist[] = [
       {
         "title": "Englishman In New York",
         "href": "/artists/sting/englishman-in-new-york"
+      },
+      {
+        "title": "Every Breath You Take",
+        "href": "/artists/sting/every-breath-you-take"
+      },
+      {
+        "title": "Fields Of Gold",
+        "href": "/artists/sting/fields-of-gold"
+      },
+      {
+        "title": "Shape Of My Heart",
+        "href": "/artists/sting/shape-of-my-heart"
       }
     ]
   },

@@ -3,23 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  Loader2,
-  Music,
-  ExternalLink,
-} from "lucide-react";
+import { ExternalLink, Loader2, Music } from "lucide-react";
 
 interface ProcessedUrl {
   url: string;
@@ -46,6 +30,22 @@ interface CreationResult {
   error?: string;
 }
 
+interface StreamEvent {
+  type: "log" | "done" | "error";
+  message?: string;
+  data?: unknown;
+}
+
+interface ProcessDoneData {
+  results: ProcessedUrl[];
+}
+
+interface CreateDoneData {
+  results: CreationResult[];
+  dataRegenerated?: boolean;
+  dataRegenError?: string;
+}
+
 export default function CreateFromUrlsPage() {
   const [urls, setUrls] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
@@ -54,12 +54,93 @@ export default function CreateFromUrlsPage() {
   const [creationResults, setCreationResults] = useState<CreationResult[]>([]);
   const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
   const [overwriteUrls, setOverwriteUrls] = useState<Set<string>>(new Set());
+  const [logLines, setLogLines] = useState<string[]>([]);
+
+  const appendLog = (message: string) => {
+    setLogLines((prev) => [...prev, message]);
+  };
+
+  const consumeNdjsonStream = async <T,>(
+    response: Response,
+  ): Promise<T | null> => {
+    if (!response.body) {
+      throw new Error("No response stream available");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let doneData: T | null = null;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) {
+        break;
+      }
+
+      buffer += decoder.decode(value, { stream: true });
+
+      let lineBreakIndex = buffer.indexOf("\n");
+      while (lineBreakIndex !== -1) {
+        const rawLine = buffer.slice(0, lineBreakIndex).trim();
+        buffer = buffer.slice(lineBreakIndex + 1);
+
+        if (rawLine.length > 0) {
+          let event: StreamEvent | null = null;
+
+          try {
+            event = JSON.parse(rawLine) as StreamEvent;
+          } catch {
+            appendLog(`STREAM: ignored malformed event -> ${rawLine}`);
+          }
+
+          if (event) {
+            if (event.type === "log" && event.message) {
+              appendLog(event.message);
+            }
+
+            if (event.type === "error") {
+              appendLog(`ERROR: ${event.message || "Unknown stream error"}`);
+            }
+
+            if (event.type === "done") {
+              doneData = (event.data as T) || null;
+            }
+          }
+        }
+
+        lineBreakIndex = buffer.indexOf("\n");
+      }
+    }
+
+    const remaining = buffer.trim();
+    if (remaining.length > 0) {
+      try {
+        const event = JSON.parse(remaining) as StreamEvent;
+        if (event.type === "log" && event.message) {
+          appendLog(event.message);
+        }
+        if (event.type === "error") {
+          appendLog(`ERROR: ${event.message || "Unknown stream error"}`);
+        }
+        if (event.type === "done") {
+          doneData = (event.data as T) || null;
+        }
+      } catch {
+        appendLog(`STREAM: ignored trailing malformed event -> ${remaining}`);
+      }
+    }
+
+    return doneData;
+  };
 
   const handleProcess = async () => {
     setIsProcessing(true);
     setProcessedUrls([]);
     setCreationResults([]);
     setSelectedUrls(new Set());
+    setOverwriteUrls(new Set());
+    setLogLines([]);
 
     try {
       const urlList = urls
@@ -72,6 +153,12 @@ export default function CreateFromUrlsPage() {
         return;
       }
 
+      appendLog(`INPUT URLS: ${urlList.length}`);
+      urlList.forEach((url, index) => {
+        appendLog(`INPUT ${index + 1}/${urlList.length}: ${url}`);
+      });
+      appendLog("PROCESS: start");
+
       const response = await fetch("/api/process-urls", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -79,23 +166,39 @@ export default function CreateFromUrlsPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to process URLs");
+        let message = "Failed to process URLs";
+        try {
+          const errorData = await response.json();
+          if (errorData?.error) {
+            message = errorData.error;
+          }
+        } catch {
+          // Keep default error message.
+        }
+        throw new Error(message);
       }
 
-      const data = await response.json();
-      setProcessedUrls(data.results);
+      const doneData = await consumeNdjsonStream<ProcessDoneData>(response);
+      const results = doneData?.results || [];
+      setProcessedUrls(results);
 
       // Auto-select successful URLs that don't exist yet
       const autoSelect = new Set<string>();
-      data.results.forEach((result: ProcessedUrl) => {
+      results.forEach((result: ProcessedUrl) => {
         if (result.status === "success" && !result.songExists) {
           autoSelect.add(result.url);
         }
       });
       setSelectedUrls(autoSelect);
       setOverwriteUrls(new Set()); // Reset overwrite selections
+      appendLog(
+        `PROCESS: done results=${results.length} autoSelected=${autoSelect.size}`,
+      );
     } catch (error) {
       console.error("Error processing URLs:", error);
+      appendLog(
+        `PROCESS ERROR: ${error instanceof Error ? error.message : "Unknown error"}`,
+      );
       alert("Failed to process URLs. Please try again.");
     } finally {
       setIsProcessing(false);
@@ -115,6 +218,12 @@ export default function CreateFromUrlsPage() {
     }
 
     setIsCreating(true);
+    appendLog(`CREATE: start selected=${pagesToCreate.length}`);
+    pagesToCreate.forEach((page, index) => {
+      appendLog(
+        `CREATE INPUT ${index + 1}/${pagesToCreate.length}: ${page.url}`,
+      );
+    });
 
     try {
       const pages = pagesToCreate.map((url) => ({
@@ -134,25 +243,47 @@ export default function CreateFromUrlsPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to create pages");
+        let message = "Failed to create pages";
+        try {
+          const errorData = await response.json();
+          if (errorData?.error) {
+            message = errorData.error;
+          }
+        } catch {
+          // Keep default error message.
+        }
+        throw new Error(message);
       }
 
-      const data = await response.json();
-      setCreationResults(data.results);
+      const doneData = await consumeNdjsonStream<CreateDoneData>(response);
+      const results = doneData?.results || [];
+      setCreationResults(results);
+      appendLog(`CREATE: done results=${results.length}`);
+
+      if (doneData?.dataRegenerated) {
+        appendLog("REGEN: success");
+      } else {
+        appendLog(
+          `REGEN: failed ${doneData?.dataRegenError ? `error=${doneData.dataRegenError}` : ""}`,
+        );
+      }
 
       // Show success message
-      const successCount = data.results.filter(
+      const successCount = results.filter(
         (r: CreationResult) => r.success,
       ).length;
       alert(
-        `Successfully created ${successCount} of ${data.results.length} pages!\n\n` +
-          (data.dataRegenerated
+        `Successfully created ${successCount} of ${results.length} pages!\n\n` +
+          (doneData?.dataRegenerated
             ? "✅ Navigation data has been regenerated.\n\n" +
               "📌 IMPORTANT: Please refresh the page to see the updated song list in artist pages."
             : "⚠️ Warning: Failed to regenerate navigation data."),
       );
     } catch (error) {
       console.error("Error creating pages:", error);
+      appendLog(
+        `CREATE ERROR: ${error instanceof Error ? error.message : "Unknown error"}`,
+      );
       alert("Failed to create pages. Please try again.");
     } finally {
       setIsCreating(false);
@@ -187,32 +318,6 @@ export default function CreateFromUrlsPage() {
     setOverwriteUrls(newOverwrite);
   };
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "success":
-        return <CheckCircle2 className="w-5 h-5 text-green-500" />;
-      case "error":
-        return <XCircle className="w-5 h-5 text-red-500" />;
-      case "exists":
-        return <AlertCircle className="w-5 h-5 text-yellow-500" />;
-      default:
-        return null;
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    const variants: Record<string, "default" | "destructive" | "secondary"> = {
-      success: "default",
-      error: "destructive",
-      exists: "secondary",
-    };
-    return (
-      <Badge variant={variants[status] || "default"}>
-        {status === "exists" ? "Already Exists" : status}
-      </Badge>
-    );
-  };
-
   return (
     <div className="container mx-auto py-8 px-4 max-w-6xl">
       <div className="mb-8">
@@ -225,273 +330,171 @@ export default function CreateFromUrlsPage() {
         </p>
       </div>
 
-      {/* URL Input Section */}
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle>Enter URLs</CardTitle>
-          <CardDescription>
-            Paste one or more Cifra Club URLs (one per line). Format:
-            https://www.cifraclub.com.br/artist/song/
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Textarea
-            placeholder="https://www.cifraclub.com.br/artist-name/song-name/&#10;https://www.cifraclub.com.br/another-artist/another-song/"
-            value={urls}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-              setUrls(e.target.value)
-            }
-            rows={8}
-            className="mb-4 font-mono text-sm"
-          />
-          <Button
-            onClick={handleProcess}
-            disabled={isProcessing || !urls.trim()}
-          >
-            {isProcessing ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Processing...
-              </>
-            ) : (
-              "Process URLs"
-            )}
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Results Section */}
-      {processedUrls.length > 0 && (
-        <>
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle>Processing Results</CardTitle>
-              <CardDescription>
-                Review the URLs and select which pages to create
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {processedUrls.map((result, index) => (
-                  <div
-                    key={index}
-                    className={`border rounded-lg p-4 ${
-                      result.status === "success" && !result.songExists
-                        ? "border-green-200 bg-green-50"
-                        : result.status === "exists"
-                          ? "border-yellow-200 bg-yellow-50"
-                          : "border-red-200 bg-red-50"
-                    }`}
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="flex-shrink-0 mt-1">
-                        {getStatusIcon(result.status)}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            {(result.status === "success" ||
-                              result.status === "exists") && (
-                              <input
-                                type="checkbox"
-                                checked={selectedUrls.has(result.url)}
-                                onChange={() => toggleSelection(result.url)}
-                                className="w-4 h-4 cursor-pointer"
-                              />
-                            )}
-                            <span className="font-semibold text-lg">
-                              {result.artist || "Unknown Artist"} -{" "}
-                              {result.song || "Unknown Song"}
-                            </span>
-                          </div>
-                          {getStatusBadge(result.status)}
-                        </div>
-
-                        <div className="text-sm text-gray-600 mb-2">
-                          <a
-                            href={result.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 hover:text-blue-600 break-all"
-                          >
-                            {result.url}
-                            <ExternalLink className="w-3 h-3 flex-shrink-0" />
-                          </a>
-                        </div>
-
-                        {result.error && (
-                          <Alert variant="destructive" className="mt-2">
-                            <AlertDescription>{result.error}</AlertDescription>
-                          </Alert>
-                        )}
-
-                        {result.status === "success" && (
-                          <div className="mt-2 text-sm space-y-1">
-                            <div>
-                              <span className="font-medium">Artist:</span>{" "}
-                              {result.artist}{" "}
-                              {result.artistExists ? (
-                                <Badge variant="secondary" className="ml-2">
-                                  Exists
-                                </Badge>
-                              ) : (
-                                <Badge variant="outline" className="ml-2">
-                                  Will be created
-                                </Badge>
-                              )}
-                              {result.aliasResolved && (
-                                <span className="ml-2 text-xs text-blue-600 font-medium">
-                                  ↪ mapped from &apos;{result.originalSlug}
-                                  &apos;
-                                </span>
-                              )}
-                            </div>
-                            {result.suggestions &&
-                              result.suggestions.length > 0 && (
-                                <div className="flex items-start gap-2 p-2 bg-amber-50 border border-amber-300 rounded text-amber-800 text-xs">
-                                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                                  <span>
-                                    <span className="font-semibold">
-                                      Possible match:
-                                    </span>{" "}
-                                    {result.suggestions.join(", ")} — add to{" "}
-                                    <code className="font-mono bg-amber-100 px-1 rounded">
-                                      lib/artist-aliases.ts
-                                    </code>{" "}
-                                    to use it
-                                  </span>
-                                </div>
-                              )}
-                            <div>
-                              <span className="font-medium">Song:</span>{" "}
-                              {result.song}{" "}
-                              {result.songExists ? (
-                                <Badge variant="secondary" className="ml-2">
-                                  Exists
-                                </Badge>
-                              ) : (
-                                <Badge variant="default" className="ml-2">
-                                  Will be created
-                                </Badge>
-                              )}
-                            </div>
-                            <div className="text-gray-500">
-                              Location: /artists/{result.artistSlug}/
-                              {result.songSlug}
-                            </div>
-                          </div>
-                        )}
-
-                        {result.status === "exists" && (
-                          <div className="mt-2 text-sm space-y-2">
-                            <div className="text-gray-600">
-                              This song already exists at:{" "}
-                              <a
-                                href={result.songPath}
-                                className="text-blue-600 hover:underline"
-                              >
-                                {result.songPath}
-                              </a>
-                            </div>
-                            <div className="flex items-center gap-2 p-2 bg-white rounded border border-yellow-300">
-                              <input
-                                type="checkbox"
-                                id={`overwrite-${index}`}
-                                checked={overwriteUrls.has(result.url)}
-                                onChange={() => toggleOverwrite(result.url)}
-                                className="w-4 h-4 cursor-pointer"
-                              />
-                              <label
-                                htmlFor={`overwrite-${index}`}
-                                className="cursor-pointer font-medium text-orange-700"
-                              >
-                                Overwrite existing song with new content
-                              </label>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {(processedUrls.some(
-                (r) => r.status === "success" && !r.songExists,
-              ) ||
-                processedUrls.some((r) => r.status === "exists")) && (
-                <div className="mt-6 pt-6 border-t">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">
-                        Selected: {selectedUrls.size} page(s)
-                        {overwriteUrls.size > 0 &&
-                          ` (${overwriteUrls.size} to overwrite)`}
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        Review the selections above and click Create Pages to
-                        proceed
-                      </p>
-                    </div>
-                    <Button
-                      onClick={handleCreate}
-                      disabled={isCreating || selectedUrls.size === 0}
-                      size="lg"
-                    >
-                      {isCreating ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Creating...
-                        </>
-                      ) : (
-                        `Create ${selectedUrls.size} Page(s)`
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Creation Results */}
-          {creationResults.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Creation Results</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {creationResults.map((result, index) => (
-                    <div
-                      key={index}
-                      className={`flex items-center justify-between p-3 rounded border ${
-                        result.success
-                          ? "border-green-200 bg-green-50"
-                          : "border-red-200 bg-red-50"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        {result.success ? (
-                          <CheckCircle2 className="w-5 h-5 text-green-500" />
-                        ) : (
-                          <XCircle className="w-5 h-5 text-red-500" />
-                        )}
-                        <span>
-                          {result.artist} - {result.song}
-                        </span>
-                      </div>
-                      {result.error && (
-                        <span className="text-sm text-red-600">
-                          {result.error}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+      <section className="mb-8">
+        <h2 className="text-2xl font-semibold mb-2">Enter URLs</h2>
+        <p className="mb-3 text-gray-700">
+          Paste one or more Cifra Club URLs, one URL per line.
+        </p>
+        <Textarea
+          placeholder="https://www.cifraclub.com.br/artist-name/song-name/&#10;https://www.cifraclub.com.br/another-artist/another-song/"
+          value={urls}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+            setUrls(e.target.value)
+          }
+          rows={8}
+          className="mb-4 font-mono text-sm"
+        />
+        <Button onClick={handleProcess} disabled={isProcessing || !urls.trim()}>
+          {isProcessing ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Processing...
+            </>
+          ) : (
+            "Process URLs"
           )}
-        </>
+        </Button>
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-2xl font-semibold mb-2">Sequential Logs</h2>
+        <pre className="whitespace-pre-wrap font-mono text-sm leading-6">
+          {logLines.length > 0
+            ? logLines.join("\n")
+            : "No logs yet. Process URLs to start."}
+        </pre>
+      </section>
+
+      {processedUrls.length > 0 && (
+        <section className="mb-8">
+          <h2 className="text-2xl font-semibold mb-2">Processing Results</h2>
+          <p className="mb-3 text-gray-700">
+            Review each URL result and select which pages to create.
+          </p>
+          <div className="space-y-6">
+            {processedUrls.map((result, index) => (
+              <div key={index}>
+                <div className="font-semibold">
+                  {result.artist || "Unknown Artist"} -{" "}
+                  {result.song || "Unknown Song"}
+                </div>
+                <div>Status: {result.status}</div>
+                {(result.status === "success" ||
+                  result.status === "exists") && (
+                  <div className="mt-1">
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedUrls.has(result.url)}
+                        onChange={() => toggleSelection(result.url)}
+                      />
+                      Select this URL for creation
+                    </label>
+                  </div>
+                )}
+                <div className="text-sm">
+                  <a
+                    href={result.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-blue-600 break-all"
+                  >
+                    {result.url}
+                    <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                  </a>
+                </div>
+
+                {result.error && <div>Error: {result.error}</div>}
+
+                {result.status === "success" && (
+                  <div className="text-sm mt-1">
+                    <div>
+                      Artist: {result.artist} (
+                      {result.artistExists ? "exists" : "will be created"})
+                    </div>
+                    {result.aliasResolved && (
+                      <div>Alias mapped from: {result.originalSlug}</div>
+                    )}
+                    {result.suggestions && result.suggestions.length > 0 && (
+                      <div>
+                        Possible match: {result.suggestions.join(", ")} (add
+                        alias in lib/artist-aliases.ts if needed)
+                      </div>
+                    )}
+                    <div>
+                      Song: {result.song} (
+                      {result.songExists ? "exists" : "will be created"})
+                    </div>
+                    <div>
+                      Location: /artists/{result.artistSlug}/{result.songSlug}
+                    </div>
+                  </div>
+                )}
+
+                {result.status === "exists" && (
+                  <div className="text-sm mt-1 space-y-1">
+                    <div>
+                      Song exists at: {result.songPath || "(path unavailable)"}
+                    </div>
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id={`overwrite-${index}`}
+                        checked={overwriteUrls.has(result.url)}
+                        onChange={() => toggleOverwrite(result.url)}
+                      />
+                      Overwrite existing song with new content
+                    </label>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {(processedUrls.some(
+            (r) => r.status === "success" && !r.songExists,
+          ) ||
+            processedUrls.some((r) => r.status === "exists")) && (
+            <div className="mt-6">
+              <p>
+                Selected: {selectedUrls.size} page(s)
+                {overwriteUrls.size > 0 &&
+                  ` (${overwriteUrls.size} marked for overwrite)`}
+              </p>
+              <p className="text-sm text-gray-700 mb-3">
+                Click Create Pages to process selected URLs in order.
+              </p>
+              <Button
+                onClick={handleCreate}
+                disabled={isCreating || selectedUrls.size === 0}
+                size="lg"
+              >
+                {isCreating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  `Create ${selectedUrls.size} Page(s)`
+                )}
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {creationResults.length > 0 && (
+        <section>
+          <h2 className="text-2xl font-semibold mb-2">Creation Results</h2>
+          <pre className="whitespace-pre-wrap font-mono text-sm leading-6">
+            {creationResults
+              .map(
+                (result, index) =>
+                  `${index + 1}. ${result.artist} - ${result.song} => ${result.success ? "success" : `failed (${result.error || "unknown error"})`}`,
+              )
+              .join("\n")}
+          </pre>
+        </section>
       )}
     </div>
   );
