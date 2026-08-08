@@ -67,7 +67,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
             <ul className="space-y-2 [&:has(a:hover)_a:not(:hover)]:opacity-40 [&:has(a:hover)_a]:transition-opacity">
               {/* HOME */}
               <li>
-                <Link href="/" className={rootLink(pathname === "/")}>
+                <Link prefetch={false} href="/" className={rootLink(pathname === "/")}>
                   Home
                 </Link>
               </li>
@@ -100,7 +100,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                             className="border-none"
                           >
                             <AccordionTrigger className="py-2 pl-3 hover:no-underline [&>svg]:ml-auto [&>svg]:shrink-0">
-                              <Link
+                              <Link prefetch={false}
                                 href={artist.href}
                                 onClick={(e) => e.stopPropagation()}
                                 className={`text-left text-sm font-semibold uppercase tracking-wider rounded-md hover:font-bold hover:scale-110 transition-all origin-left inline-block ${
@@ -116,7 +116,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                               <ul className="space-y-1">
                                 {artist.songs.map((song) => (
                                   <li key={song.href}>
-                                    <Link
+                                    <Link prefetch={false}
                                       href={song.href}
                                       className={subLink(
                                         pathname === song.href,
@@ -138,7 +138,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
 
               {/* CHORDS */}
               <li>
-                <Link
+                <Link prefetch={false}
                   href="/chords"
                   className={rootLink(pathname === "/chords")}
                 >
@@ -148,7 +148,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
 
               {/* CREATE FROM URL */}
               <li>
-                <Link
+                <Link prefetch={false}
                   href="/create-from-urls"
                   className={rootLink(pathname === "/create-from-urls")}
                 >
@@ -172,7 +172,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                     <AccordionContent className="pb-0 pt-1">
                       <ul className="space-y-1">
                         <li>
-                          <Link
+                          <Link prefetch={false}
                             href="/playlist"
                             className={subLink(pathname === "/playlist")}
                           >
@@ -180,7 +180,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                           </Link>
                         </li>
                         <li>
-                          <Link
+                          <Link prefetch={false}
                             href="/playlist-minimal"
                             className={subLink(
                               pathname === "/playlist-minimal",
@@ -190,7 +190,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                           </Link>
                         </li>
                         <li>
-                          <Link
+                          <Link prefetch={false}
                             href="/playlist-artists"
                             className={subLink(
                               pathname === "/playlist-artists",
@@ -209,14 +209,14 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
 
               {/* DOCUMENTATION */}
               <li>
-                <Link href="/docs" className={rootLink(pathname === "/docs")}>
+                <Link prefetch={false} href="/docs" className={rootLink(pathname === "/docs")}>
                   Documentation
                 </Link>
               </li>
 
               {/* KEYBOARD SHORTCUTS */}
               <li>
-                <Link
+                <Link prefetch={false}
                   href="/keyboard-shortcuts"
                   className={rootLink(pathname === "/keyboard-shortcuts")}
                 >
@@ -226,7 +226,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
 
               {/* SUPPORT */}
               <li>
-                <Link
+                <Link prefetch={false}
                   href="/support"
                   className={rootLink(pathname === "/support")}
                 >
@@ -253,7 +253,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                     <AccordionContent className="pb-0 pt-1">
                       <ul className="space-y-1">
                         <li>
-                          <Link
+                          <Link prefetch={false}
                             href="/playground/download-song"
                             className={subLink(
                               pathname === "/playground/download-song",
@@ -263,7 +263,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                           </Link>
                         </li>
                         <li>
-                          <Link
+                          <Link prefetch={false}
                             href="/playground/fetch-html"
                             className={subLink(
                               pathname === "/playground/fetch-html",
@@ -273,7 +273,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                           </Link>
                         </li>
                         <li>
-                          <Link
+                          <Link prefetch={false}
                             href="/test"
                             className={subLink(pathname === "/test")}
                           >
@@ -281,7 +281,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                           </Link>
                         </li>
                         <li>
-                          <Link
+                          <Link prefetch={false}
                             href="/test-filter-menu"
                             className={subLink(
                               pathname === "/test-filter-menu",
@@ -291,7 +291,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                           </Link>
                         </li>
                         <li>
-                          <Link
+                          <Link prefetch={false}
                             href="/test-floating-menu"
                             className={subLink(
                               pathname === "/test-floating-menu",
