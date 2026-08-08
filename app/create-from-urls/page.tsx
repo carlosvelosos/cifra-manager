@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ExternalLink, Loader2, Music } from "lucide-react";
@@ -61,6 +61,13 @@ function createOperationId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+interface DevMonitorState {
+  totalEvents: number;
+  rscRequests: number;
+  xhrRequests: number;
+  fetchRequests: number;
+}
+
 export default function CreateFromUrlsPage() {
   const [urls, setUrls] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
@@ -72,6 +79,13 @@ export default function CreateFromUrlsPage() {
   const [confirmedCreationSummary, setConfirmedCreationSummary] =
     useState<ConfirmedCreationSummary | null>(null);
   const [logLines, setLogLines] = useState<string[]>([]);
+  const devMonitorStateRef = useRef<DevMonitorState>({
+    totalEvents: 0,
+    rscRequests: 0,
+    xhrRequests: 0,
+    fetchRequests: 0,
+  });
+  const appendLogRef = useRef<typeof appendLog | null>(null);
 
   const logToConsole = (scope: string, message: string, details?: unknown) => {
     const prefix = `[create-from-urls][client][${scope}]`;
@@ -91,6 +105,199 @@ export default function CreateFromUrlsPage() {
     setLogLines((prev) => [...prev, message]);
     logToConsole(scope, message, details);
   };
+
+  appendLogRef.current = appendLog;
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") {
+      return;
+    }
+
+    const originalFetch = window.fetch.bind(window);
+    const originalXhrOpen = XMLHttpRequest.prototype.open;
+    const originalXhrSend = XMLHttpRequest.prototype.send;
+    const originalConsoleInfo = console.info.bind(console);
+
+    const shouldLogMonitorEvent = () => {
+      const state = devMonitorStateRef.current;
+      state.totalEvents += 1;
+
+      return state.totalEvents <= 250 || state.totalEvents % 25 === 0;
+    };
+
+    const monitorLog = (message: string, details?: unknown) => {
+      const state = devMonitorStateRef.current;
+      const summary = `events=${state.totalEvents} rsc=${state.rscRequests} xhr=${state.xhrRequests} fetch=${state.fetchRequests}`;
+      const finalMessage = `[DEV MONITOR] ${message} | ${summary}`;
+
+      if (shouldLogMonitorEvent()) {
+        appendLogRef.current?.(finalMessage, "monitor", details);
+      }
+    };
+
+    const classifyUrl = (input: string) => {
+      const isRsc = input.includes("/create-from-urls?_rsc=");
+      const isRelevant =
+        isRsc ||
+        input.includes("/api/process-urls") ||
+        input.includes("/api/create-pages") ||
+        input.includes("/_next/") ||
+        input.includes("/create-from-urls");
+
+      return { isRsc, isRelevant };
+    };
+
+    monitorLog(`mounted pathname=${window.location.pathname}`);
+
+    const handleVisibilityChange = () => {
+      monitorLog(`visibilitychange hidden=${document.hidden}`);
+    };
+
+    const handleFocus = () => {
+      monitorLog("window focus");
+    };
+
+    const handleBlur = () => {
+      monitorLog("window blur");
+    };
+
+    const handlePageShow = () => {
+      monitorLog("pageshow");
+    };
+
+    const handlePageHide = () => {
+      monitorLog("pagehide");
+    };
+
+    const handlePopState = () => {
+      monitorLog(`popstate href=${window.location.href}`);
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("blur", handleBlur);
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("popstate", handlePopState);
+
+    window.fetch = async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      const rawUrl =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+      const method =
+        init?.method ||
+        (typeof input === "object" && "method" in input ? input.method : "GET");
+      const { isRsc, isRelevant } = classifyUrl(rawUrl);
+      const startedAt = performance.now();
+
+      if (isRelevant) {
+        devMonitorStateRef.current.fetchRequests += 1;
+        if (isRsc) {
+          devMonitorStateRef.current.rscRequests += 1;
+        }
+        monitorLog(`fetch:start method=${method} url=${rawUrl}`);
+      }
+
+      const response = await originalFetch(input, init);
+
+      if (isRelevant) {
+        const elapsed = Math.round(performance.now() - startedAt);
+        monitorLog(
+          `fetch:done method=${method} status=${response.status} elapsedMs=${elapsed} url=${rawUrl}`,
+        );
+      }
+
+      return response;
+    };
+
+    XMLHttpRequest.prototype.open = function (
+      this: XMLHttpRequest & { __cfuMethod?: string; __cfuUrl?: string },
+      method: string,
+      url: string | URL,
+      async?: boolean,
+      username?: string | null,
+      password?: string | null,
+    ) {
+      this.__cfuMethod = method;
+      this.__cfuUrl = url.toString();
+
+      return originalXhrOpen.call(
+        this,
+        method,
+        url,
+        async ?? true,
+        username ?? null,
+        password ?? null,
+      );
+    };
+
+    XMLHttpRequest.prototype.send = function (
+      this: XMLHttpRequest & {
+        __cfuMethod?: string;
+        __cfuUrl?: string;
+        __cfuStartedAt?: number;
+      },
+      body?: Document | XMLHttpRequestBodyInit | null,
+    ) {
+      const method = this.__cfuMethod || "GET";
+      const url = this.__cfuUrl || "unknown";
+      const { isRsc, isRelevant } = classifyUrl(url);
+
+      if (isRelevant) {
+        this.__cfuStartedAt = performance.now();
+        devMonitorStateRef.current.xhrRequests += 1;
+        if (isRsc) {
+          devMonitorStateRef.current.rscRequests += 1;
+        }
+        monitorLog(
+          `xhr:start method=${method} url=${url}${body ? ` bodyType=${typeof body}` : ""}`,
+        );
+
+        this.addEventListener(
+          "loadend",
+          () => {
+            const elapsed = this.__cfuStartedAt
+              ? Math.round(performance.now() - this.__cfuStartedAt)
+              : -1;
+            monitorLog(
+              `xhr:done method=${method} status=${this.status} elapsedMs=${elapsed} url=${url}`,
+            );
+          },
+          { once: true },
+        );
+      }
+
+      return originalXhrSend.call(this, body);
+    };
+
+    console.info = (...args: unknown[]) => {
+      const firstArg = args[0];
+      if (typeof firstArg === "string" && firstArg.includes("[Fast Refresh]")) {
+        monitorLog(`console.info ${firstArg}`);
+      }
+
+      originalConsoleInfo(...args);
+    };
+
+    return () => {
+      window.fetch = originalFetch;
+      XMLHttpRequest.prototype.open = originalXhrOpen;
+      XMLHttpRequest.prototype.send = originalXhrSend;
+      console.info = originalConsoleInfo;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("blur", handleBlur);
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
 
   const consumeNdjsonStream = async <T,>(
     response: Response,
