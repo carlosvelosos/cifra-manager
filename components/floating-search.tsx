@@ -1,13 +1,18 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { artistsData } from "@/lib/artists-data";
 
 interface SearchResult {
   title: string;
   artist: string;
   href: string;
   type: "song" | "artist";
+}
+
+interface Artist {
+  name: string;
+  href: string;
+  songs: Array<{ title: string; href: string }>;
 }
 
 interface ArtistSongResult {
@@ -32,6 +37,7 @@ const FloatingSearch: React.FC<FloatingSearchProps> = ({
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [showResults, setShowResults] = useState(false);
   const [isSearchingExternal, setIsSearchingExternal] = useState(false);
+  const [artists, setArtists] = useState<Artist[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -149,6 +155,26 @@ const FloatingSearch: React.FC<FloatingSearchProps> = ({
   };
 
   useEffect(() => {
+    const controller = new AbortController();
+
+    fetch("/api/artists", { cache: "no-store", signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Artists request failed: ${response.status}`);
+        }
+        return response.json() as Promise<{ artists: Artist[] }>;
+      })
+      .then((data) => setArtists(data.artists))
+      .catch((error: unknown) => {
+        if ((error as { name?: string })?.name !== "AbortError") {
+          console.error("Failed to load search artists:", error);
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     const searchSongs = async () => {
       if (!query.trim()) {
         setResults([]);
@@ -157,9 +183,6 @@ const FloatingSearch: React.FC<FloatingSearchProps> = ({
       }
       setIsLoading(true);
       try {
-        // Use direct static import instead of API call
-        const artists = artistsData;
-
         const searchResults: SearchResult[] = [];
         const queryLower = query.toLowerCase();
 
@@ -203,7 +226,7 @@ const FloatingSearch: React.FC<FloatingSearchProps> = ({
 
     const debounceTimer = setTimeout(searchSongs, 300);
     return () => clearTimeout(debounceTimer);
-  }, [query]);
+  }, [artists, query]);
   // Reset selected index when results change
   useEffect(() => {
     setSelectedIndex(-1);

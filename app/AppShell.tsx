@@ -1,12 +1,16 @@
 "use client";
 
-import Sidebar from "@/components/ui/sidebar";
+import dynamic from "next/dynamic";
 import ChordsPanel from "@/components/chords-panel";
 import { Menu } from "lucide-react";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useChords } from "@/lib/chords-context";
 import { useMouseActive } from "@/lib/use-mouse-active";
+
+const Sidebar = dynamic(() => import("@/components/ui/sidebar"), {
+  ssr: false,
+});
 
 const PUSH_TRANSITION = { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const };
 

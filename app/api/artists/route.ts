@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
 import { artistsData } from "@/lib/artists-data";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET() {
   try {
     return NextResponse.json(
       { artists: artistsData },
       {
         headers: {
-          // Cache for 1 hour, serve stale for 1 day while revalidating
-          "Cache-Control":
-            "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400",
-          "CDN-Cache-Control": "public, max-age=86400",
-          "Vercel-CDN-Cache-Control": "public, max-age=86400",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
         },
       }
     );
