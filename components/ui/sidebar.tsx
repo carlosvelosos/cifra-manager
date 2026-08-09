@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { Separator } from "@/components/ui/separator";
 import {
   Accordion,
@@ -11,13 +10,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-
-interface Artist {
-  id: string;
-  name: string;
-  href: string;
-  songs: Array<{ title: string; href: string }>;
-}
+import { artistsData } from "@/lib/artists-data";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -26,27 +19,7 @@ interface SidebarProps {
 
 const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
   const pathname = usePathname();
-  const [artists, setArtists] = useState<Artist[]>([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetch("/api/artists", { cache: "no-store", signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Artists request failed: ${response.status}`);
-        }
-        return response.json() as Promise<{ artists: Artist[] }>;
-      })
-      .then((data) => setArtists(data.artists))
-      .catch((error: unknown) => {
-        if ((error as { name?: string })?.name !== "AbortError") {
-          console.error("Failed to load sidebar artists:", error);
-        }
-      });
-
-    return () => controller.abort();
-  }, []);
+  const artists = artistsData;
 
   const rootLink = (active: boolean) =>
     `block px-0 py-2 text-sm font-semibold uppercase tracking-wider rounded-md hover:font-bold hover:scale-110 transition-all origin-left ${
