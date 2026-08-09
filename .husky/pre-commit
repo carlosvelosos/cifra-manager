@@ -1,1 +1,2 @@
 pnpm run test:song-pages-integrity
+pnpm run test:artist-song-listing

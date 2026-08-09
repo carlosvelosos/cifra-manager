@@ -7,6 +7,7 @@ import FloatingMenu from "@/components/floating-menu";
 import { Music, Search, User, Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { artistsData } from "@/lib/artists-data";
 
 interface Song {
   title: string;
@@ -18,6 +19,7 @@ interface ArtistPageProps {
   artistSlug: string;
   artistDisplayName: string;
   description?: string;
+  initialSongs?: Song[];
 }
 
 // Helper function to convert folder names to readable titles
@@ -30,17 +32,25 @@ function formatSongTitle(folderName: string): string {
     .trim();
 }
 
-export default function ArtistPage({
+function ArtistPageView({
   artistSlug,
   artistDisplayName,
   description,
+  initialSongs,
 }: ArtistPageProps) {
-  const [songs, setSongs] = useState<Song[]>([]);
+  const [songs, setSongs] = useState<Song[]>(initialSongs ?? []);
   const [filteredSongs, setFilteredSongs] = useState<Song[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialSongs);
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
+    if (initialSongs) {
+      setSongs(initialSongs);
+      setFilteredSongs(initialSongs);
+      setLoading(false);
+      return;
+    }
+
     const fetchSongs = async () => {
       console.log("\n🎨 [Artist Page] Fetching songs for:", artistSlug);
       try {
@@ -117,7 +127,7 @@ export default function ArtistPage({
     };
 
     fetchSongs();
-  }, [artistSlug]);
+  }, [artistSlug, initialSongs]);
 
   useEffect(() => {
     if (searchTerm.trim() === "") {
@@ -281,4 +291,17 @@ export default function ArtistPage({
       <FloatingMenu />
     </div>
   );
+}
+
+export default function ArtistPage(
+  props: Omit<ArtistPageProps, "initialSongs">
+) {
+  const artistData = artistsData.find((artist) => artist.id === props.artistSlug);
+  const songs = artistData?.songs.map((song) => ({
+    title: song.title,
+    href: song.href,
+    slug: song.href.split("/").filter(Boolean).pop() || "",
+  })) || [];
+
+  return <ArtistPageView {...props} initialSongs={songs} />;
 }

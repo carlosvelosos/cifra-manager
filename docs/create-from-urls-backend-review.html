@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create from URLs — Backend redesign review</title>
+  <style>
+    :root { color-scheme: light; --ink:#172033; --muted:#5d6b82; --line:#d9e1ee; --panel:#f7f9fc; --blue:#2457d6; --teal:#0d8b83; --amber:#a66300; --red:#bd3d4a; }
+    * { box-sizing:border-box; } body { margin:0; font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:#eef2f8; }
+    main { max-width:1180px; margin:0 auto; padding:42px 24px 72px; } h1,h2,h3 { line-height:1.2; } h1 { font-size:clamp(2rem,4vw,3.4rem); margin:0 0 12px; } h2 { margin-top:42px; border-bottom:1px solid var(--line); padding-bottom:10px; } h3 { margin-top:26px; } p { max-width:80ch; } .hero,.card,.diagram { background:white; border:1px solid var(--line); border-radius:16px; box-shadow:0 8px 24px #24385b12; }
+    .hero { padding:30px; } .eyebrow { color:var(--blue); font-weight:750; letter-spacing:.08em; text-transform:uppercase; font-size:.78rem; } .meta { color:var(--muted); } .pill { display:inline-block; padding:4px 10px; border-radius:999px; background:#e7edff; color:#2147a5; font-size:.85rem; font-weight:650; margin:4px 4px 0 0; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; } .card { padding:20px; } .card h3 { margin-top:0; } .card ul { margin-bottom:0; padding-left:20px; } table { border-collapse:collapse; width:100%; background:white; border:1px solid var(--line); } th,td { border-bottom:1px solid var(--line); text-align:left; padding:12px; vertical-align:top; } th { background:var(--panel); } code { background:#edf1f7; padding:2px 5px; border-radius:4px; font-size:.92em; } .note { border-left:4px solid var(--blue); background:#edf3ff; padding:14px 16px; border-radius:8px; } .warning { border-left-color:var(--amber); background:#fff6e5; }
+    .diagram { padding:24px; overflow:auto; } .flow { min-width:860px; display:grid; grid-template-columns:1fr 44px 1fr 44px 1fr; align-items:center; gap:10px; } .node { border:2px solid var(--blue); border-radius:12px; padding:15px; background:#f4f7ff; min-height:116px; } .node strong { display:block; margin-bottom:7px; } .node small { color:var(--muted); } .arrow { text-align:center; color:var(--blue); font-size:28px; } .subflow { margin-top:18px; border-top:1px dashed var(--line); padding-top:18px; display:grid; grid-template-columns:repeat(4,1fr); gap:12px; min-width:860px; } .subnode { border:1px solid var(--teal); border-radius:10px; padding:12px; background:#effaf8; } .subnode strong { display:block; color:#086c65; }
+    .status { color:var(--amber); font-weight:750; } .footer { margin-top:42px; color:var(--muted); font-size:.9rem; }
+    @media (max-width:700px) { main { padding:24px 14px 48px; } .hero { padding:22px; } th,td { padding:9px; font-size:.92rem; } }
+  </style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="eyebrow">Architecture review · approval required</div>
+    <h1>Create from URLs backend redesign</h1>
+    <p>Proposal for the server-side workflow used by <code>/create-from-urls</code>. The existing page frontend remains unchanged: the redesign preserves its two POST endpoints, response fields, NDJSON event format, selection/overwrite behavior, and user-visible status semantics.</p>
+    <p class="meta"><span class="pill">Scope: backend only</span><span class="pill">Worktree: create-from-urls-backend</span><span class="pill">Status: <span class="status">awaiting approval</span></span></p>
+  </section>
+
+  <h2>1. Current behavior to preserve</h2>
+  <div class="grid">
+    <article class="card"><h3>Preview phase</h3><ul><li>Accept one or more newline-separated Cifra Club URLs.</li><li>Process each URL sequentially and stream progress as NDJSON.</li><li>Parse artist/song slugs, resolve artist aliases, report fuzzy suggestions, fetch the first <code>&lt;pre&gt;</code> block, and check existing pages.</li><li>Return <code>success</code>, <code>exists</code>, or <code>error</code> per input in input order.</li></ul></article>
+    <article class="card"><h3>Creation phase</h3><ul><li>Accept selected preview records and deduplicate by resolved artist/song target.</li><li>Create missing artist pages and song pages; overwrite only when explicitly requested.</li><li>Return <code>created</code>, <code>updated</code>, or <code>unchanged</code> per target.</li><li>Regenerate navigation data only after successful page mutations.</li></ul></article>
+    <article class="card"><h3>Safety and compatibility</h3><ul><li>Keep the current routes and frontend contracts stable.</li><li>Reject malformed requests and non-Cifra Club URLs.</li><li>Prevent concurrent create operations.</li><li>Keep operation IDs and meaningful streamed log events.</li></ul></article>
+  </div>
+
+  <h2>2. Proposed architecture</h2>
+  <div class="diagram" role="img" aria-label="Architecture flow from route adapters through application services to infrastructure adapters and generated files">
+    <div class="flow">
+      <div class="node"><strong>Route adapters</strong><small><code>process-urls/route.ts</code><br><code>create-pages/route.ts</code><br>Request parsing · HTTP/NDJSON mapping</small></div><div class="arrow">→</div>
+      <div class="node"><strong>Application services</strong><small><code>processUrls()</code><br><code>createPages()</code><br>Orchestration · validation · dedupe · outcomes</small></div><div class="arrow">→</div>
+      <div class="node"><strong>Infrastructure adapters</strong><small>Remote fetcher · HTML extractor · filesystem repository · navigation generator</small></div>
+    </div>
+    <div class="subflow">
+      <div class="subnode"><strong>Pure domain functions</strong>URL policy, slug/display conversion, alias resolution, target identity, result classification.</div>
+      <div class="subnode"><strong>Remote source</strong>Timeout, redirect/response checks, bounded body read, Cifra Club host validation.</div>
+      <div class="subnode"><strong>File repository</strong>Safe path resolution, atomic writes, overwrite policy, created/updated/unchanged detection.</div>
+      <div class="subnode"><strong>Event sink</strong>One event model for logs, completion, and errors; route owns stream lifecycle.</div>
+    </div>
+  </div>
+  <p class="note">The route handlers should become thin adapters. Tests can then exercise URL parsing, HTML extraction, alias/existence decisions, dedupe, file mutation policy, and orchestration with fake adapters—without network calls or writes to the real <code>app/artists</code> tree.</p>
+
+  <h2>3. Functional requirements</h2>
+  <table><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance signal</th></tr></thead><tbody>
+    <tr><td>FR-01</td><td>Validate a process request as a non-empty array of strings; trim blank entries and preserve remaining input order.</td><td>400 for invalid/empty payload; normalized URLs are processed in order.</td></tr>
+    <tr><td>FR-02</td><td>Accept only HTTPS Cifra Club song URLs with at least artist and song path segments; reject unrelated hosts and malformed URLs.</td><td>Each invalid URL becomes an error result with a stable message; no remote request is made.</td></tr>
+    <tr><td>FR-03</td><td>Fetch each valid URL with an explicit timeout and bounded response handling; classify HTTP failures, aborts, and malformed bodies as per-URL errors.</td><td>One failed URL does not discard other results; no request can hang indefinitely.</td></tr>
+    <tr><td>FR-04</td><td>Extract the first chord-bearing <code>&lt;pre&gt;</code> block while preserving supported inline markup and decoding safe entities.</td><td>HTML fixtures cover entities, multiple blocks, missing blocks, and malformed HTML.</td></tr>
+    <tr><td>FR-05</td><td>Resolve aliases before computing filesystem targets and report fuzzy suggestions only when appropriate.</td><td>Preview result exposes resolved slugs and compatibility fields.</td></tr>
+    <tr><td>FR-06</td><td>Check artist/song existence through an injected repository; classify existing songs as <code>exists</code> and include overwrite metadata.</td><td>Filesystem state is isolated behind a test double.</td></tr>
+    <tr><td>FR-07</td><td>Stream progress and one terminal event per request using the existing NDJSON envelope.</td><td>Frontend can consume logs and <code>done.data.results</code> unchanged.</td></tr>
+    <tr><td>FR-08</td><td>Validate creation payloads, deduplicate by resolved target, preserve overwrite=true if any duplicate requests it, and retain deterministic order.</td><td>Duplicate targets produce one mutation and one result.</td></tr>
+    <tr><td>FR-09</td><td>Create an artist page when absent, create a song page when absent, overwrite only when requested, and report created/updated/unchanged.</td><td>Atomic repository tests verify no partial file is left after a failed write.</td></tr>
+    <tr><td>FR-10</td><td>Regenerate navigation data only when at least one page mutation succeeds; report written/unchanged/skipped/failed compatibility fields.</td><td>Generator is called according to mutation outcome and failure is visible without hiding page results.</td></tr>
+    <tr><td>FR-11</td><td>Allow only one create operation at a time and release the lock on all completion/error paths.</td><td>Concurrent request receives a conflict response; later requests can proceed after failure.</td></tr>
+    <tr><td>FR-12</td><td>Do not modify <code>app/create-from-urls/page.tsx</code> or its frontend types/behavior.</td><td>Diff and regression check show the page is untouched.</td></tr>
+  </tbody></table>
+
+  <h2>4. Test plan</h2>
+  <div class="grid">
+    <article class="card"><h3>Unit tests</h3><ul><li>URL validation and extraction</li><li>Slug/display conversion</li><li>HTML <code>&lt;pre&gt;</code> extraction and entity handling</li><li>Alias resolution and fuzzy suggestions</li><li>Target-key dedupe and overwrite precedence</li><li>Template escaping and component-name generation</li></ul></article>
+    <article class="card"><h3>Service tests</h3><ul><li>Sequential processing and per-item failure isolation</li><li>Preview result compatibility fields</li><li>Creation mutation outcomes</li><li>Navigation regeneration decisions</li><li>Atomic write failure behavior</li><li>Concurrency lock release behavior</li></ul></article>
+    <article class="card"><h3>Route contract tests</h3><ul><li>HTTP 400/409/500 responses</li><li>NDJSON content type and event order</li><li>Stable <code>done.data</code> shapes</li><li>Frontend page unchanged check</li><li>Build/typecheck and existing test suite</li></ul></article>
+  </div>
+  <p class="note warning"><strong>Explicit non-goals:</strong> no redesign of the React page, no database introduction, no change to generated song-page format, no new user-facing workflow, and no broad refactor of unrelated API routes.</p>
+
+  <h2>5. Implementation shape after approval</h2>
+  <p>Introduce small backend modules under <code>lib/create-from-urls/</code> (contracts, domain, processing service, creation service, and adapters), make the two route files adapters, add focused fixtures/tests under <code>tests/create-from-urls/</code>, and run the existing validation commands. The first implementation commit will be limited to backend modules, route adapters, tests, and this review artifact; the frontend file will remain unchanged.</p>
+  <h2>Approval gate</h2>
+  <p><strong>Please approve this proposal before implementation.</strong> Approval means FR-01 through FR-12 and the test plan are the agreed contract. If you want changes, identify the requirement IDs or architecture decisions to revise; implementation will wait.</p>
+  <p class="footer">Prepared from the current <code>app/create-from-urls/page.tsx</code>, <code>app/api/process-urls/route.ts</code>, and <code>app/api/create-pages/route.ts</code> behavior. Generated in the isolated worktree for review.</p>
+</main>
+</body>
+</html>

@@ -137,6 +137,10 @@ export const artistsData: Artist[] = [
     "href": "/artists/arlindo-cruz",
     "songs": [
       {
+        "title": "Ainda E Tempo Pra Ser Feliz",
+        "href": "/artists/arlindo-cruz/ainda-e-tempo-pra-ser-feliz"
+      },
+      {
         "title": "Nos Bracos Da Batucada",
         "href": "/artists/arlindo-cruz/nos-bracos-da-batucada"
       },
@@ -147,6 +151,18 @@ export const artistsData: Artist[] = [
       {
         "title": "O Meu Lugar",
         "href": "/artists/arlindo-cruz/o-meu-lugar"
+      },
+      {
+        "title": "O Que O Amor",
+        "href": "/artists/arlindo-cruz/o-que-o-amor"
+      },
+      {
+        "title": "O Show Tem Que Continuar",
+        "href": "/artists/arlindo-cruz/o-show-tem-que-continuar"
+      },
+      {
+        "title": "Sera Que Amor",
+        "href": "/artists/arlindo-cruz/sera-que-amor"
       }
     ]
   },
