@@ -147,6 +147,14 @@ export const artistsData: Artist[] = [
       {
         "title": "O Meu Lugar",
         "href": "/artists/arlindo-cruz/o-meu-lugar"
+      },
+      {
+        "title": "O Que O Amor",
+        "href": "/artists/arlindo-cruz/o-que-o-amor"
+      },
+      {
+        "title": "Sera Que Amor",
+        "href": "/artists/arlindo-cruz/sera-que-amor"
       }
     ]
   },
