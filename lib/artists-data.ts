@@ -132,6 +132,25 @@ export const artistsData: Artist[] = [
     ]
   },
   {
+    "id": "arlindo-cruz",
+    "name": "Arlindo Cruz",
+    "href": "/artists/arlindo-cruz",
+    "songs": [
+      {
+        "title": "Nos Bracos Da Batucada",
+        "href": "/artists/arlindo-cruz/nos-bracos-da-batucada"
+      },
+      {
+        "title": "O Bem",
+        "href": "/artists/arlindo-cruz/o-bem"
+      },
+      {
+        "title": "O Meu Lugar",
+        "href": "/artists/arlindo-cruz/o-meu-lugar"
+      }
+    ]
+  },
+  {
     "id": "art-popular",
     "name": "Art Popular",
     "href": "/artists/art-popular",
