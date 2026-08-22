@@ -13,6 +13,7 @@ import { createCifraClubFetcher } from "../lib/create-from-urls/remote-fetcher";
 describe("create-from-urls domain", () => {
   it("accepts only HTTPS Cifra Club song URLs", () => {
     assert.deepEqual(extractSongInfoFromUrl("https://www.cifraclub.com.br/cassia-eller/malandragem/"), { artist: "cassia-eller", song: "malandragem" });
+    assert.deepEqual(extractSongInfoFromUrl("https://www.cifraclub.com.br/marilia-mendonca/sem-sal-/"), { artist: "marilia-mendonca", song: "sem-sal" });
     assert.equal(extractSongInfoFromUrl("http://www.cifraclub.com.br/a/b"), null);
     assert.equal(extractSongInfoFromUrl("https://example.com/a/b"), null);
     assert.equal(extractSongInfoFromUrl("https://www.cifraclub.com.br/a"), null);

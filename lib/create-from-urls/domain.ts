@@ -3,13 +3,20 @@ import type { CreatePageRequest, ProcessedTarget } from "./contracts";
 
 export const CIFRA_CLUB_HOSTS = new Set(["cifraclub.com.br", "www.cifraclub.com.br"]);
 
+function normalizePathSlug(slug: string): string {
+  return slug.replace(/^-+|-+$/g, "");
+}
+
 export function extractSongInfoFromUrl(url: string): { artist: string; song: string } | null {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:" || !CIFRA_CLUB_HOSTS.has(parsed.hostname.toLowerCase())) return null;
     const parts = parsed.pathname.split("/").filter(Boolean);
     if (parts.length < 2) return null;
-    return { artist: parts[0], song: parts[1] };
+    const artist = normalizePathSlug(parts[0]);
+    const song = normalizePathSlug(parts[1]);
+    if (!artist || !song) return null;
+    return { artist, song };
   } catch {
     return null;
   }
