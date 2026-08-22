@@ -46,3 +46,8 @@ next-env.d.ts
 # private files
 *.key
 private
+
+# local Codex and workspace tooling
+.codex/
+.pnpm-store/
+.worktrees/

@@ -173,6 +173,16 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                       <ul className="space-y-1">
                         <li>
                           <Link prefetch={false}
+                            href="/playlist-samba-pagode"
+                            className={subLink(
+                              pathname === "/playlist-samba-pagode",
+                            )}
+                          >
+                            Samba & Pagode
+                          </Link>
+                        </li>
+                        <li>
+                          <Link prefetch={false}
                             href="/playlist"
                             className={subLink(pathname === "/playlist")}
                           >
