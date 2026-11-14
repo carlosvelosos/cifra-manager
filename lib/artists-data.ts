@@ -626,6 +626,10 @@ export const artistsData: Artist[] = [
         "href": "/artists/ferrugem/natural"
       },
       {
+        "title": "Pra Voce Acreditar",
+        "href": "/artists/ferrugem/pra-voce-acreditar"
+      },
+      {
         "title": "Som Do Tambor",
         "href": "/artists/ferrugem/som-do-tambor"
       }
@@ -922,12 +926,60 @@ export const artistsData: Artist[] = [
     "href": "/artists/henrique-e-juliano",
     "songs": [
       {
+        "title": "A Maior Saudade",
+        "href": "/artists/henrique-e-juliano/a-maior-saudade"
+      },
+      {
+        "title": "Acordo",
+        "href": "/artists/henrique-e-juliano/acordo"
+      },
+      {
+        "title": "Aquela Pessoa",
+        "href": "/artists/henrique-e-juliano/aquela-pessoa"
+      },
+      {
+        "title": "Arranhao",
+        "href": "/artists/henrique-e-juliano/arranhao"
+      },
+      {
+        "title": "Briga Feia",
+        "href": "/artists/henrique-e-juliano/briga-feia"
+      },
+      {
+        "title": "Cidade Vizinha",
+        "href": "/artists/henrique-e-juliano/cidade-vizinha"
+      },
+      {
+        "title": "Cuida Bem Dela",
+        "href": "/artists/henrique-e-juliano/cuida-bem-dela"
+      },
+      {
+        "title": "Evento Cancelado",
+        "href": "/artists/henrique-e-juliano/evento-cancelado"
+      },
+      {
         "title": "Liberdade Provisoria",
         "href": "/artists/henrique-e-juliano/liberdade-provisoria"
       },
       {
+        "title": "Mais Amor E Menos Drama",
+        "href": "/artists/henrique-e-juliano/mais-amor-e-menos-drama"
+      },
+      {
         "title": "Recaidas",
         "href": "/artists/henrique-e-juliano/recaidas"
+      },
+      {
+        "title": "Seja Ex",
+        "href": "/artists/henrique-e-juliano/seja-ex"
+      },
+      {
+        "title": "Ultima Saudade",
+        "href": "/artists/henrique-e-juliano/ultima-saudade"
+      },
+      {
+        "title": "Vidinha De Balada",
+        "href": "/artists/henrique-e-juliano/vidinha-de-balada"
       }
     ]
   },
@@ -1003,6 +1055,14 @@ export const artistsData: Artist[] = [
       {
         "title": "Falsa Consideracao",
         "href": "/artists/jorge-aragao/falsa-consideracao"
+      },
+      {
+        "title": "Feitio De Paixao",
+        "href": "/artists/jorge-aragao/feitio-de-paixao"
+      },
+      {
+        "title": "Identidade",
+        "href": "/artists/jorge-aragao/identidade"
       },
       {
         "title": "Ja E",
@@ -1343,6 +1403,10 @@ export const artistsData: Artist[] = [
         "href": "/artists/marilia-mendonca/quatro-e-quinze-g"
       },
       {
+        "title": "Sem Sal",
+        "href": "/artists/marilia-mendonca/sem-sal"
+      },
+      {
         "title": "Serenata",
         "href": "/artists/marilia-mendonca/serenata"
       },
@@ -1603,6 +1667,17 @@ export const artistsData: Artist[] = [
       {
         "title": "To Te Filmando Sorria",
         "href": "/artists/os-travessos/to-te-filmando-sorria"
+      }
+    ]
+  },
+  {
+    "id": "panda-cantor",
+    "name": "Panda Cantor",
+    "href": "/artists/panda-cantor",
+    "songs": [
+      {
+        "title": "12 Horas",
+        "href": "/artists/panda-cantor/12-horas"
       }
     ]
   },
@@ -2178,6 +2253,21 @@ export const artistsData: Artist[] = [
       {
         "title": "Voce Vai Ver",
         "href": "/artists/zeze-de-camargo-e-luciano/voce-vai-ver"
+      }
+    ]
+  },
+  {
+    "id": "zeze-di-camargo-e-luciano",
+    "name": "Zeze Di Camargo E Luciano",
+    "href": "/artists/zeze-di-camargo-e-luciano",
+    "songs": [
+      {
+        "title": "Dois Coracoes E Uma Historia",
+        "href": "/artists/zeze-di-camargo-e-luciano/dois-coracoes-e-uma-historia"
+      },
+      {
+        "title": "Felicidade Que Saudade De Voce",
+        "href": "/artists/zeze-di-camargo-e-luciano/felicidade-que-saudade-de-voce"
       }
     ]
   }
