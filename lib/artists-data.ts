@@ -1014,6 +1014,17 @@ export const artistsData: Artist[] = [
     ]
   },
   {
+    "id": "israel-rodolfo",
+    "name": "Israel Rodolfo",
+    "href": "/artists/israel-rodolfo",
+    "songs": [
+      {
+        "title": "Casa Mobiliada",
+        "href": "/artists/israel-rodolfo/casa-mobiliada"
+      }
+    ]
+  },
+  {
     "id": "ivete-sangalo",
     "name": "Ivete Sangalo",
     "href": "/artists/ivete-sangalo",
@@ -1455,6 +1466,10 @@ export const artistsData: Artist[] = [
     "name": "Matogrosso E Mathias",
     "href": "/artists/matogrosso-e-mathias",
     "songs": [
+      {
+        "title": "Enquanto Sol Brilhar",
+        "href": "/artists/matogrosso-e-mathias/enquanto-sol-brilhar"
+      },
       {
         "title": "Tentei Te Esquecer",
         "href": "/artists/matogrosso-e-mathias/tentei-te-esquecer"
