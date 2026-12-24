@@ -14,6 +14,7 @@ import {
   Download,
   User,
   Search,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -46,6 +47,13 @@ export default function DocsPage() {
                 On this page
               </h3>
               <nav className="space-y-0.5 text-sm">
+                <a
+                  href="#add-song-skill"
+                  className="flex items-center gap-2 py-1.5 px-2 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                >
+                  <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>Add Song Skill</span>
+                </a>
                 <a
                   href="#adding-songs"
                   className="flex items-center gap-2 py-1.5 px-2 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
@@ -112,6 +120,18 @@ export default function DocsPage() {
               <h2 className="text-xl font-semibold mb-4">Quick Navigation</h2>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <a
+                  href="#add-song-skill"
+                  className="p-3 rounded-lg border hover:bg-muted transition-colors"
+                >
+                  <div className="flex items-center gap-2 font-medium">
+                    <Sparkles className="w-4 h-4" />
+                    Add Song Skill
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Import from Cifra Club, YouTube, Spotify, or text
+                  </p>
+                </a>
+                <a
                   href="#adding-songs"
                   className="p-3 rounded-lg border hover:bg-muted transition-colors"
                 >
@@ -171,6 +191,180 @@ export default function DocsPage() {
                     Updated file organization & naming
                   </p>
                 </a>
+              </div>
+            </Card>
+            {/* Add Song Skill */}
+            <Card className="p-6 mb-8" id="add-song-skill">
+              <h2 className="text-2xl font-semibold mb-6 flex items-center gap-2">
+                <Sparkles className="w-6 h-6" />
+                Add Song Skill (AI Agent &amp; CLI)
+              </h2>
+              <div className="bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 p-4 rounded-lg mb-6">
+                <div className="flex items-start gap-2">
+                  <Sparkles className="w-5 h-5 text-purple-600 dark:text-purple-400 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-medium text-purple-900 dark:text-purple-100">
+                      Workspace Skill: <code>add-song</code>
+                    </p>
+                    <p className="text-purple-800 dark:text-purple-200 text-sm mt-1">
+                      Defined in <code>.agents/skills/add-song/SKILL.md</code>.
+                      Adds new songs from a <strong>Cifra Club link</strong>,{" "}
+                      <strong>YouTube link</strong>,{" "}
+                      <strong>Spotify link</strong>, or plain{" "}
+                      <strong>song name &amp; artist</strong> — including artist
+                      alias resolution, genre classification, navigation data
+                      regeneration, and integrity verification.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Supported Inputs */}
+              <div className="mb-8">
+                <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+                  <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm">
+                    1
+                  </span>
+                  Prompt the AI Agent
+                </h3>
+                <p className="text-muted-foreground mb-4">
+                  Ask your agent in chat using any of the four supported input
+                  formats. It automatically discovers and follows the{" "}
+                  <code>add-song</code> skill:
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">
+                      Cifra Club URL
+                    </h4>
+                    <p className="text-xs text-muted-foreground font-mono bg-muted p-2.5 rounded">
+                      &quot;Add this song:
+                      https://www.cifraclub.com.br/zeca-pagodinho/deixa-a-vida-me-levar/&quot;
+                    </p>
+                  </div>
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">YouTube URL</h4>
+                    <p className="text-xs text-muted-foreground font-mono bg-muted p-2.5 rounded">
+                      &quot;Add this song from YouTube:
+                      https://youtu.be/dQw4w9WgXcQ&quot;
+                    </p>
+                  </div>
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">Spotify URL</h4>
+                    <p className="text-xs text-muted-foreground font-mono bg-muted p-2.5 rounded">
+                      &quot;Import this Spotify track:
+                      https://open.spotify.com/track/...&quot;
+                    </p>
+                  </div>
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">
+                      Song Name &amp; Artist
+                    </h4>
+                    <p className="text-xs text-muted-foreground font-mono bg-muted p-2.5 rounded">
+                      &quot;Add Evidências by Chitãozinho e Xororó&quot;
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* CLI Usage */}
+              <div className="mb-8">
+                <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+                  <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm">
+                    2
+                  </span>
+                  Direct CLI Usage (Helper Scripts)
+                </h3>
+                <p className="text-muted-foreground mb-4">
+                  You can also run the bundled Node.js scripts directly from the
+                  repository root:
+                </p>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-sm font-medium mb-1.5">
+                      Resolve metadata from YouTube or Spotify:
+                    </p>
+                    <div className="bg-black text-green-400 p-3 rounded-lg font-mono text-xs overflow-x-auto">
+                      node .agents/skills/add-song/scripts/resolve-metadata.mjs
+                      &quot;&lt;youtube-or-spotify-url&gt;&quot;
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium mb-1.5">
+                      Preview slug resolution, aliases, and genre status
+                      (dry-run):
+                    </p>
+                    <div className="bg-black text-green-400 p-3 rounded-lg font-mono text-xs overflow-x-auto">
+                      node .agents/skills/add-song/scripts/add-song.mjs --url
+                      &quot;&lt;cifraclub-url&gt;&quot; --dry-run
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium mb-1.5">
+                      Fetch chord sheet, create page(s), classify genre, and
+                      regenerate navigation data:
+                    </p>
+                    <div className="bg-black text-green-400 p-3 rounded-lg font-mono text-xs overflow-x-auto">
+                      node .agents/skills/add-song/scripts/add-song.mjs --url
+                      &quot;&lt;cifraclub-url&gt;&quot; --genre sertanejo
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 border rounded-lg p-4 bg-muted/40">
+                  <h4 className="font-medium text-sm mb-2">
+                    Supported Flags for <code>add-song.mjs</code>
+                  </h4>
+                  <ul className="text-xs text-muted-foreground space-y-1">
+                    <li>
+                      <code>--url &lt;url&gt;</code> — Cifra Club song URL
+                      (normalizes desktop/mobile hosts, query params, and
+                      hashes)
+                    </li>
+                    <li>
+                      <code>--artist-slug &lt;slug&gt;</code> — Override target
+                      artist folder slug to avoid creating duplicate artists
+                    </li>
+                    <li>
+                      <code>--artist-name &lt;name&gt;</code> /{" "}
+                      <code>--song-name &lt;name&gt;</code> — Override display
+                      names (useful for Portuguese accents)
+                    </li>
+                    <li>
+                      <code>--genre &lt;id[,id...]&gt;</code> — Classify a new
+                      artist in <code>config/genres.json</code> (
+                      <code>samba-pagode</code>, <code>sertanejo</code>,{" "}
+                      <code>pop-rock</code>, <code>forro</code>,{" "}
+                      <code>axe</code>, <code>mpb</code>, <code>reggae</code>)
+                    </li>
+                    <li>
+                      <code>--overwrite</code> — Replace an existing song page
+                    </li>
+                    <li>
+                      <code>--dry-run</code> — Inspect alias resolution,
+                      duplicates, and genre status without writing files
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Verification */}
+              <div>
+                <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+                  <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm">
+                    3
+                  </span>
+                  Verification Checks
+                </h3>
+                <p className="text-muted-foreground mb-3">
+                  After adding songs, verify that pages, genres, and generated
+                  navigation data are all in sync:
+                </p>
+                <div className="bg-black text-green-400 p-4 rounded-lg font-mono text-xs space-y-1 overflow-x-auto">
+                  <div>pnpm run test:song-pages-integrity</div>
+                  <div>pnpm run test:genres-integrity</div>
+                  <div>pnpm run test:artist-song-listing</div>
+                </div>
               </div>
             </Card>
             {/* Adding New Songs */}
