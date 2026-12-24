@@ -118,7 +118,6 @@ function loadYouTubeIframeApi(): Promise<YTNamespace> {
 }
 
 const SPEED_OPTIONS = [0.5, 0.75, 0.85, 1] as const;
-const POSITION_STORAGE_KEY = "youtubePlayerOffset";
 const SEEK_STEP_SECONDS = 5;
 
 function formatClock(seconds: number): string {
@@ -165,13 +164,15 @@ export default function YouTubePracticePlayer({
 
   // Draggable offset from default bottom-right anchor
   const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const offsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragStateRef = useRef<{
     startX: number;
     startY: number;
     originX: number;
     originY: number;
   } | null>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
 
   const playerMountRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
@@ -180,26 +181,31 @@ export default function YouTubePracticePlayer({
   loopARef.current = loopA;
   loopBRef.current = loopB;
 
-  // Load saved drag offset
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = window.localStorage.getItem(POSITION_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as { x?: unknown; y?: unknown };
-        if (typeof parsed.x === "number" && typeof parsed.y === "number") {
-          setOffset({ x: parsed.x, y: parsed.y });
-        }
-      }
-    } catch {
-      // Ignore invalid localStorage payload
-    }
-  }, []);
+  const clampOffset = useCallback((candidate: { x: number; y: number }) => {
+    if (typeof window === "undefined") return candidate;
+    const rect = cardRef.current?.getBoundingClientRect();
+    const cardWidth = rect?.width || (isMinimized ? 320 : 360);
+    const cardHeight = rect?.height || (isMinimized ? 130 : 330);
 
-  // Reset to expanded video mode whenever opened fresh
+    // Anchor is right: 24px, bottom: 24px; keep >= 12px margin from all edges
+    const minX = Math.min(0, -(window.innerWidth - cardWidth - 36));
+    const maxX = 12;
+    const minY = Math.min(0, -(window.innerHeight - cardHeight - 36));
+    const maxY = 12;
+
+    return {
+      x: Math.max(minX, Math.min(maxX, candidate.x)),
+      y: Math.max(minY, Math.min(maxY, candidate.y)),
+    };
+  }, [isMinimized]);
+
+  // Always start in the bottom-right corner when opened fresh
   useEffect(() => {
     if (isPlayerOpen) {
       setIsMinimized(false);
+      const reset = { x: 0, y: 0 };
+      offsetRef.current = reset;
+      setOffset(reset);
       if (!video && isDev) {
         setShowEditForm(true);
       }
@@ -208,6 +214,24 @@ export default function YouTubePracticePlayer({
       setSaveError(null);
     }
   }, [isPlayerOpen, video, isDev]);
+
+  // Keep player inside viewport when toggling pill/expanded or resizing window
+  useEffect(() => {
+    if (!isPlayerOpen) return;
+    const reclamp = () => {
+      const clamped = clampOffset(offsetRef.current);
+      if (clamped.x !== offsetRef.current.x || clamped.y !== offsetRef.current.y) {
+        offsetRef.current = clamped;
+        setOffset(clamped);
+      }
+    };
+    const frameId = window.requestAnimationFrame(reclamp);
+    window.addEventListener("resize", reclamp);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener("resize", reclamp);
+    };
+  }, [isPlayerOpen, isMinimized, showEditForm, clampOffset]);
 
   // Reset playback/loop state when video changes
   useEffect(() => {
@@ -508,12 +532,14 @@ export default function YouTubePracticePlayer({
   // Pointer drag handlers for moving the corner player
   const handleDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button")) return;
+    e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDragging(true);
     dragStateRef.current = {
       startX: e.clientX,
       startY: e.clientY,
-      originX: offset.x,
-      originY: offset.y,
+      originX: offsetRef.current.x,
+      originY: offsetRef.current.y,
     };
   };
 
@@ -521,32 +547,22 @@ export default function YouTubePracticePlayer({
     if (!dragStateRef.current) return;
     const dx = e.clientX - dragStateRef.current.startX;
     const dy = e.clientY - dragStateRef.current.startY;
-    const cardWidth = cardRef.current?.offsetWidth ?? 336;
-    const cardHeight = cardRef.current?.offsetHeight ?? 260;
-
-    // Anchor is right-6 (24px) and bottom-6 (24px)
-    const minX = -(window.innerWidth - cardWidth - 36);
-    const maxX = 12;
-    const minY = -(window.innerHeight - cardHeight - 36);
-    const maxY = 12;
-
-    const nextX = Math.max(minX, Math.min(maxX, dragStateRef.current.originX + dx));
-    const nextY = Math.max(minY, Math.min(maxY, dragStateRef.current.originY + dy));
-    setOffset({ x: nextX, y: nextY });
+    const next = clampOffset({
+      x: dragStateRef.current.originX + dx,
+      y: dragStateRef.current.originY + dy,
+    });
+    offsetRef.current = next;
+    setOffset(next);
   };
 
   const handleDragEnd = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragStateRef.current) return;
     dragStateRef.current = null;
+    setIsDragging(false);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
       // Ignore if pointer capture already released
-    }
-    try {
-      window.localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(offset));
-    } catch {
-      // Ignore storage quota issues
     }
   };
 
@@ -631,9 +647,10 @@ export default function YouTubePracticePlayer({
           exit={{ opacity: 0, scale: 0.94, y: 16 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           style={{
-            transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+            right: `${24 - offset.x}px`,
+            bottom: `${24 - offset.y}px`,
           }}
-          className={`fixed bottom-6 right-6 z-40 rounded-2xl border bg-background/95 backdrop-blur-sm shadow-lg text-foreground transition-[width] duration-200 ${
+          className={`fixed z-40 rounded-2xl border bg-background/95 backdrop-blur-sm shadow-lg text-foreground transition-[width] duration-200 ${
             isMinimized ? "w-[320px]" : "w-[340px] sm:w-[360px]"
           }`}
         >
@@ -642,7 +659,8 @@ export default function YouTubePracticePlayer({
             onPointerDown={handleDragStart}
             onPointerMove={handleDragMove}
             onPointerUp={handleDragEnd}
-            className="flex items-center justify-between gap-2 px-3 py-2 border-b cursor-grab active:cursor-grabbing select-none"
+            onPointerCancel={handleDragEnd}
+            className="flex items-center justify-between gap-2 px-3 py-2 border-b cursor-grab active:cursor-grabbing select-none touch-none"
           >
             <div className="flex items-center gap-1.5 min-w-0">
               <GripHorizontal className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -705,7 +723,10 @@ export default function YouTubePracticePlayer({
                   : "aspect-video w-full opacity-100"
               }`}
             >
-              <div ref={playerMountRef} className="w-full h-full" />
+              <div
+                ref={playerMountRef}
+                className={`w-full h-full ${isDragging ? "pointer-events-none" : ""}`}
+              />
 
               {embedErrorCode !== null && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/95 p-4 text-center">
