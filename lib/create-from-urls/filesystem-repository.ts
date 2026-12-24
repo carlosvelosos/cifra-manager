@@ -1,17 +1,14 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { createArtistComponentName, createArtistDescription, createComponentName, escapeForTemplateLiteral, resolveTarget } from "./domain";
+import { createArtistComponentName, createArtistDescription, createComponentName, resolveTarget } from "./domain";
 import type { CreatePageRequest, CreationResult, PageRepository, ProcessedTarget } from "./contracts";
 
 const songPageTemplate = `import SongPageDisplay from "@/components/song-page-display";
 import FloatingMenu from "@/components/floating-menu";
 import { convertToStructure } from "@/lib/parsers/cifra-converter";
+import songData from "@/data/songs/ARTIST_SLUG/SONG_SLUG.json";
 
-// URL: URL_PLACEHOLDER
-
-const cifra = \`CIFRA_CONTENT\`;
-
-const [title, ...restOfCifra] = cifra.split("\\n\\n");
+const [title, ...restOfCifra] = songData.cifra.split("\\n\\n");
 const chordsSectionIndex = restOfCifra.findIndex((line) =>
   line.includes("----------------- Acordes -----------------")
 );
@@ -21,7 +18,7 @@ const mainCifra =
     : restOfCifra.slice(0, chordsSectionIndex).join("\\n\\n");
 
 export default function COMPONENT_NAME() {
-  const cifraStructure = convertToStructure(mainCifra || "", title || "", "URL_PLACEHOLDER");
+  const cifraStructure = convertToStructure(mainCifra || "", title || "", songData.url || "");
   return (
     <>
       <SongPageDisplay title={title || ""} cifraData={cifraStructure} artistSlug="ARTIST_SLUG" songSlug="SONG_SLUG" />
@@ -56,7 +53,10 @@ function atomicWrite(filePath: string, content: string): void {
   finally { if (fs.existsSync(temporaryPath)) fs.rmSync(temporaryPath, { force: true }); }
 }
 
-export function createFileSystemPageRepository(artistsDir = path.join(process.cwd(), "app", "artists")): PageRepository {
+export function createFileSystemPageRepository(
+  artistsDir = path.join(process.cwd(), "app", "artists"),
+  dataSongsDir = path.join(process.cwd(), "data", "songs"),
+): PageRepository {
   const inspect = (artistSlug: string, songSlug: string): ProcessedTarget => {
     const folders = fs.existsSync(artistsDir)
       ? fs.readdirSync(artistsDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
@@ -75,6 +75,8 @@ export function createFileSystemPageRepository(artistsDir = path.join(process.cw
     const songPath = path.join(artistPath, request.songSlug);
     const songPagePath = path.join(songPath, "page.tsx");
     const artistPagePath = path.join(artistPath, "page.tsx");
+    const songDataArtistDir = path.join(dataSongsDir, request.artistSlug);
+    const songDataPath = path.join(songDataArtistDir, `${request.songSlug}.json`);
     const artistDirectoryCreated = !fs.existsSync(artistPath);
     let artistPageCreated = false;
     try {
@@ -87,16 +89,40 @@ export function createFileSystemPageRepository(artistsDir = path.join(process.cw
       }
       if (fs.existsSync(songPath) && !request.overwrite) throw new Error("Song directory already exists");
       if (!fs.existsSync(songPath)) fs.mkdirSync(songPath, { recursive: true });
+      if (!fs.existsSync(songDataArtistDir)) fs.mkdirSync(songDataArtistDir, { recursive: true });
       const firstLine = request.content.split("\n")[0]?.trim() || "";
-      const cifraContent = firstLine.includes(" - ") && !firstLine.startsWith("<")
-        ? request.content : `${request.artist} - ${request.song}\n\n${request.content}`;
-      const pageContent = songPageTemplate.replace(/URL_PLACEHOLDER/g, request.url)
-        .replace("CIFRA_CONTENT", escapeForTemplateLiteral(cifraContent))
+      const cifraContent = (
+        firstLine.includes(" - ") && !firstLine.startsWith("<")
+          ? request.content
+          : `${request.artist} - ${request.song}\n\n${request.content}`
+      ).replace(/\r\n/g, "\n");
+      const songTitle =
+        cifraContent.split("\n\n")[0]?.split("\n")[0]?.trim() ||
+        `${request.artist} - ${request.song}`;
+      const songDataContent = `${JSON.stringify(
+        {
+          title: songTitle,
+          artistSlug: request.artistSlug,
+          songSlug: request.songSlug,
+          url: request.url,
+          cifra: cifraContent,
+        },
+        null,
+        2,
+      )}\n`;
+      const pageContent = songPageTemplate
         .replace("COMPONENT_NAME", createComponentName(request.song))
         .replace(/ARTIST_SLUG/g, request.artistSlug).replace(/SONG_SLUG/g, request.songSlug);
-      if (request.overwrite && fs.existsSync(songPagePath) && fs.readFileSync(songPagePath, "utf8") === pageContent)
+      if (
+        request.overwrite &&
+        fs.existsSync(songPagePath) &&
+        fs.existsSync(songDataPath) &&
+        fs.readFileSync(songPagePath, "utf8") === pageContent &&
+        fs.readFileSync(songDataPath, "utf8") === songDataContent
+      )
         return { artist: request.artist, song: request.song, success: true, status: "unchanged", artistDirectoryCreated, artistPageCreated };
       const status = fs.existsSync(songPagePath) ? "updated" : "created";
+      atomicWrite(songDataPath, songDataContent);
       atomicWrite(songPagePath, pageContent);
       return { artist: request.artist, song: request.song, success: true, status, artistDirectoryCreated, artistPageCreated };
     } catch (error) {

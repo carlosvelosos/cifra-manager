@@ -1,66 +1,9 @@
-import CifraDisplay from "@/components/cifra-display";
+import SongPageDisplay from "@/components/song-page-display";
 import FloatingMenu from "@/components/floating-menu";
 import { convertToStructure } from "@/lib/parsers/cifra-converter";
+import songData from "@/data/songs/art-popular/bom-bocado.json";
 
-// URL: https://www.cifraclub.com.br/art-popular/bom-bocado/
-
-const cifra = `Art Popular - Bom Bocado
-
-De:leandro Lehart
-
-
-[Intro] ( <b>Gm</b>  <b>D7</b> )
-
- ( <b>Gm</b>  <b>D7</b> )
-Ai ai ai ai, ai ai ai ai, Ôh, ôh, ôh ôh
-Ai ai ai ai, ai ai ai ai, ai, ai, ai ai
-
-<b>Gm</b>                            <b>Cm</b>
-Como um bom-bocado pra te devorar
-     <b>D7</b>
-Dim dim dim dim, dim, dim, dim
-<b>Gm</b>                            <b>Cm</b>
-Como um brigadeiro pra te lambuzar
-     <b>D7</b>                <b>Gm</b>
-Dim dim dim dim, dim, dim, dim
-
-                             <b>Cm</b>
-Boto a mão no bolo pra comemorar
-            <b>D7</b>                   <b>Gm</b>
-Pra te comemorar, pra te comemorar
-                               <b>Cm</b>
-Danço o miudinho pra te conquistar
-            <b>D7</b>              <b>Gm</b>
-Dim dim dim dim, dim, dim, dim
-
-                      <b>D7</b>
-O violeiro, toca e se toca
-                       <b>Gm</b>
-De olho no xibiu da morena
-                              <b>D7</b>
-Ai que zueira, que festa de arromba
-                         <b>Gm</b>
-Põe essa galera pra sambar
-
-                           <b>Cm</b>
-É de baixo da saia que eu vou
-                <b>D7</b>         <b>Gm</b>
-É de baixo da saia que eu tô
-                       <b>D7</b>
-É de baixo que eu vou ficar
-                           <b>Gm</b>
-Dim dim dim dim, dim, dim, dim
-
-<b>Gm</b>                          <b>Cm</b>
-É de baixo da saia que eu vou
-                <b>D7</b>         <b>Gm</b>
-É de baixo da saia que eu tô
-                       <b>D7</b>
-É de baixo que eu vou ficar
-<b>D7</b>            <b>Gm</b>
-Só pra te olhar`;
-
-const [title, ...restOfCifra] = cifra.split("\n\n");
+const [title, ...restOfCifra] = songData.cifra.split("\n\n");
 const chordsSectionIndex = restOfCifra.findIndex((line) =>
   line.includes("----------------- Acordes -----------------")
 );
@@ -70,19 +13,10 @@ const mainCifra =
     : restOfCifra.slice(0, chordsSectionIndex).join("\n\n");
 
 export default function BomBocadoPage() {
-  // Convert HTML to structured data
-  const cifraStructure = convertToStructure(
-    mainCifra || "",
-    title || "",
-    "https://www.cifraclub.com.br/art-popular/bom-bocado/"
-  );
-
+  const cifraStructure = convertToStructure(mainCifra || "", title || "", songData.url || "");
   return (
     <>
-      <CifraDisplay
-        title={title || ""}
-        cifraData={cifraStructure}
-      />
+      <SongPageDisplay title={title || ""} cifraData={cifraStructure} artistSlug="art-popular" songSlug="bom-bocado" />
       <FloatingMenu />
     </>
   );

@@ -115,7 +115,9 @@ describe("filesystem page repository", () => {
 
   it("creates, detects unchanged content, and updates on overwrite", async () => {
     directory = await mkdtemp(join(tmpdir(), "cifra-manager-create-"));
-    const repository = createFileSystemPageRepository(directory);
+    const artistsDir = join(directory, "artists");
+    const dataSongsDir = join(directory, "data-songs");
+    const repository = createFileSystemPageRepository(artistsDir, dataSongsDir);
     const page: CreatePageRequest = { artist: "Artist", artistSlug: "artist", song: "Song", songSlug: "song", content: "lyrics", url: "https://www.cifraclub.com.br/artist/song" };
     const created = await repository.createPage(page);
     assert.equal(created.success, true);
@@ -125,6 +127,7 @@ describe("filesystem page repository", () => {
     assert.equal(unchanged.status, "unchanged");
     const updated = await repository.createPage({ ...page, content: "new lyrics", overwrite: true });
     assert.equal(updated.status, "updated");
-    assert.match(await readFile(join(directory, "artist", "song", "page.tsx"), "utf8"), /new lyrics/);
+    assert.match(await readFile(join(dataSongsDir, "artist", "song.json"), "utf8"), /new lyrics/);
+    assert.match(await readFile(join(artistsDir, "artist", "song", "page.tsx"), "utf8"), /@\/data\/songs\/artist\/song\.json/);
   });
 });

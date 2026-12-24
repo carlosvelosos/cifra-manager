@@ -13,6 +13,7 @@
     "test:song-pages-integrity": "node scripts/test-song-pages-integrity.js",
     "test:genres-integrity": "node scripts/test-genres-integrity.js",
     "test:song-videos-integrity": "node scripts/test-song-videos-integrity.js",
+    "test:video-setlists-integrity": "node scripts/test-video-setlists-integrity.js",
     "prepare": "husky"
   },
   "dependencies": {

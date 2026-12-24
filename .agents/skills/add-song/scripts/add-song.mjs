@@ -39,12 +39,9 @@ const MAX_BODY_BYTES = 2_000_000;
 const songPageTemplate = `import SongPageDisplay from "@/components/song-page-display";
 import FloatingMenu from "@/components/floating-menu";
 import { convertToStructure } from "@/lib/parsers/cifra-converter";
+import songData from "@/data/songs/ARTIST_SLUG/SONG_SLUG.json";
 
-// URL: URL_PLACEHOLDER
-
-const cifra = \`CIFRA_CONTENT\`;
-
-const [title, ...restOfCifra] = cifra.split("\\n\\n");
+const [title, ...restOfCifra] = songData.cifra.split("\\n\\n");
 const chordsSectionIndex = restOfCifra.findIndex((line) =>
   line.includes("----------------- Acordes -----------------")
 );
@@ -54,7 +51,7 @@ const mainCifra =
     : restOfCifra.slice(0, chordsSectionIndex).join("\\n\\n");
 
 export default function COMPONENT_NAME() {
-  const cifraStructure = convertToStructure(mainCifra || "", title || "", "URL_PLACEHOLDER");
+  const cifraStructure = convertToStructure(mainCifra || "", title || "", songData.url || "");
   return (
     <>
       <SongPageDisplay title={title || ""} cifraData={cifraStructure} artistSlug="ARTIST_SLUG" songSlug="SONG_SLUG" />
@@ -494,19 +491,40 @@ async function main() {
 
   const rawPre = preContents[0];
   const firstLine = rawPre.split("\n")[0]?.trim() || "";
-  const cifraContent =
+  const cifraContent = (
     firstLine.includes(" - ") && !firstLine.startsWith("<")
       ? rawPre
-      : `${artistDisplayName} - ${songDisplayName}\n\n${rawPre}`;
+      : `${artistDisplayName} - ${songDisplayName}\n\n${rawPre}`
+  ).replace(/\r\n/g, "\n");
+
+  const songTitle =
+    cifraContent.split("\n\n")[0]?.split("\n")[0]?.trim() ||
+    `${artistDisplayName} - ${songDisplayName}`;
+
+  const dataSongsArtistDir = path.join(rootDir, "data", "songs", resolvedArtistSlug);
+  const songDataPath = path.join(dataSongsArtistDir, `${songSlug}.json`);
+  if (!fs.existsSync(dataSongsArtistDir)) {
+    fs.mkdirSync(dataSongsArtistDir, { recursive: true });
+  }
+  const songDataJson = `${JSON.stringify(
+    {
+      title: songTitle,
+      artistSlug: resolvedArtistSlug,
+      songSlug,
+      url: canonicalUrl,
+      cifra: cifraContent,
+    },
+    null,
+    2,
+  )}\n`;
 
   const pageContent = songPageTemplate
-    .replace(/URL_PLACEHOLDER/g, canonicalUrl)
-    .replace("CIFRA_CONTENT", escapeForTemplateLiteral(cifraContent))
     .replace("COMPONENT_NAME", createComponentName(songDisplayName))
     .replace(/ARTIST_SLUG/g, resolvedArtistSlug)
     .replace(/SONG_SLUG/g, songSlug);
 
   const songStatus = fs.existsSync(songPagePath) ? "updated" : "created";
+  atomicWrite(songDataPath, songDataJson);
   atomicWrite(songPagePath, pageContent);
 
   const genreResult = updateGenresConfig(rootDir, resolvedArtistSlug, opts.genres);

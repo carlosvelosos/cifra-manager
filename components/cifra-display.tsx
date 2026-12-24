@@ -24,6 +24,8 @@ interface CifraDisplayProps {
   artistSlug?: string;
   songSlug?: string;
   columnCountOverride?: 1 | 2 | 3 | 4 | null;
+  hideVideoPlayer?: boolean;
+  headerMeta?: React.ReactNode;
 }
 
 export default function CifraDisplay({
@@ -32,6 +34,8 @@ export default function CifraDisplay({
   artistSlug,
   songSlug,
   columnCountOverride = null,
+  hideVideoPlayer = false,
+  headerMeta,
 }: CifraDisplayProps) {
   const pathname = usePathname();
   const routeParts = pathname.split("/").filter(Boolean);
@@ -270,8 +274,12 @@ export default function CifraDisplay({
       <Card className="flex flex-col overflow-hidden shadow-none border-none bg-transparent">
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
-            <CardTitle>{title}</CardTitle>
-            {effectiveArtistSlug &&
+            <div className="min-w-0">
+              <CardTitle>{title}</CardTitle>
+              {headerMeta && <div className="mt-1.5">{headerMeta}</div>}
+            </div>
+            {!hideVideoPlayer &&
+              effectiveArtistSlug &&
               effectiveSongSlug &&
               (songVideo || process.env.NODE_ENV === "development") && (
                 <button
@@ -355,8 +363,8 @@ export default function CifraDisplay({
           />
         </CardContent>
       </Card>
-      <KeyboardNavigationIndicator />
-      {effectiveArtistSlug && effectiveSongSlug && (
+      {!hideVideoPlayer && <KeyboardNavigationIndicator />}
+      {!hideVideoPlayer && effectiveArtistSlug && effectiveSongSlug && (
         <YouTubePracticePlayer
           title={title}
           artistSlug={effectiveArtistSlug}

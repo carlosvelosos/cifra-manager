@@ -273,6 +273,17 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                 </Accordion>
               </li>
 
+              {/* VIDEO SETLISTS */}
+              <li>
+                <Link
+                  prefetch={false}
+                  href="/videos"
+                  className={rootLink(pathname.startsWith("/videos"))}
+                >
+                  Video Setlists
+                </Link>
+              </li>
+
               <Separator className="my-4" />
 
               {/* DOCUMENTATION */}
