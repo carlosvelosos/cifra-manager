@@ -8,7 +8,7 @@ description: >-
 
 # Add Song to CifraManager
 
-End-to-end workflow for adding a song to `app/artists/<artist-slug>/<song-slug>/page.tsx`, classifying new artists in `config/genres.json`, regenerating `lib/artists-data.ts`, and passing all repository integrity checks.
+End-to-end workflow for adding a song to `app/artists/<artist-slug>/<song-slug>/page.tsx`, classifying new artists in `config/genres.json`, linking its YouTube practice video in `config/song-videos.json`, regenerating `lib/artists-data.ts`, and passing all repository integrity checks.
 
 ## Supported Inputs
 
@@ -61,9 +61,15 @@ Check the output carefully:
   - `mpb` (MPB)
   - `reggae` (Reggae)
 
-### Step 3: Fetch Cifra, Create Page(s), Update Genres, and Regenerate Data
+### Step 2.5: Resolve a YouTube Practice Video
 
-Run [add-song.mjs](./scripts/add-song.mjs) to fetch the chord sheet from Cifra Club, create the song page (and artist page if new), update `config/genres.json` (when `--genre` is supplied), and regenerate `lib/artists-data.ts`:
+- **If the user originally provided a YouTube URL**: reuse that exact URL for `--youtube`.
+- **Otherwise** (Cifra Club URL, Spotify URL, or plain text): use `search_web` with `site:youtube.com "<artist>" "<song>"` to find a good YouTube video for practicing along (prefer official audio / `- Topic` / studio or clean live recordings that allow embedding).
+- If the user later wants to swap the video, they can use the `set-song-video` skill.
+
+### Step 3: Fetch Cifra, Create Page(s), Update Genres & Video, and Regenerate Data
+
+Run [add-song.mjs](./scripts/add-song.mjs) to fetch the chord sheet from Cifra Club, create the song page (and artist page if new), update `config/genres.json` (when `--genre` is supplied), save the YouTube video in `config/song-videos.json` (when `--youtube` is supplied), and regenerate `lib/artists-data.ts`:
 
 ```bash
 node .agents/skills/add-song/scripts/add-song.mjs \
@@ -72,6 +78,7 @@ node .agents/skills/add-song/scripts/add-song.mjs \
   [--artist-name "<Display Name>"] \
   [--song-name "<Song Title>"] \
   [--genre "<genre-id[,genre-id...]>"] \
+  [--youtube "<youtube-url-or-id>"] \
   [--overwrite]
 ```
 
@@ -83,11 +90,12 @@ Notes:
 
 ### Step 4: Verify Repository Integrity
 
-Always run the three integrity checks after adding songs:
+Always run the four integrity checks after adding songs:
 
 ```bash
 pnpm run test:song-pages-integrity
 pnpm run test:genres-integrity
+pnpm run test:song-videos-integrity
 pnpm run test:artist-song-listing
 ```
 
@@ -102,4 +110,5 @@ Provide a concise summary with:
 - Clickable link to the created song page (`app/artists/<artist-slug>/<song-slug>/page.tsx`) and artist page if newly created.
 - App route: `/artists/<artist-slug>/<song-slug>`
 - Source Cifra Club URL used.
+- Linked YouTube video URL saved in `config/song-videos.json` (if found).
 - Any genre classification or artist alias added.

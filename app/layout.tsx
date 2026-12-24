@@ -5,6 +5,7 @@ import "./globals.css";
 import AppShell from "./AppShell";
 import { HighlightProvider } from "@/lib/highlight-context";
 import { ChordsProvider } from "@/lib/chords-context";
+import { VideoProvider } from "@/lib/video-context";
 import { ThemeProvider } from "@/lib/theme-context";
 import { KeyboardShortcutsProvider } from "@/lib/keyboard-shortcuts-context";
 
@@ -38,9 +39,11 @@ export default function RootLayout({
         <ThemeProvider>
           <HighlightProvider>
             <ChordsProvider>
-              <KeyboardShortcutsProvider>
-                <AppShell>{children}</AppShell>
-              </KeyboardShortcutsProvider>
+              <VideoProvider>
+                <KeyboardShortcutsProvider>
+                  <AppShell>{children}</AppShell>
+                </KeyboardShortcutsProvider>
+              </VideoProvider>
             </ChordsProvider>
           </HighlightProvider>
         </ThemeProvider>

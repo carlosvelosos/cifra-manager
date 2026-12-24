@@ -17,6 +17,7 @@
  *   --artist-name <name>      Override display name for the artist
  *   --song-name <name>        Override display name for the song
  *   --genre <id[,id...]>      Genre ID(s) to assign in config/genres.json
+ *   --youtube <url-or-id>     YouTube URL or 11-char video ID to save in config/song-videos.json
  *   --overwrite               Overwrite existing song page if present
  *   --dry-run                 Inspect resolution & existence without writing files
  */
@@ -78,6 +79,84 @@ export default function ARTIST_COMPONENT_NAME() {
 }
 `;
 
+const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
+const YOUTUBE_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+  "youtube-nocookie.com",
+  "www.youtube-nocookie.com",
+]);
+
+function parseYouTubeTimeParam(raw) {
+  if (!raw) return undefined;
+  const trimmed = String(raw).trim().toLowerCase();
+  if (!trimmed) return undefined;
+  if (/^\d+$/.test(trimmed)) {
+    const secs = Number(trimmed);
+    return Number.isFinite(secs) && secs > 0 ? Math.floor(secs) : undefined;
+  }
+  const match = trimmed.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+  if (!match) return undefined;
+  const total =
+    (match[1] ? Number(match[1]) * 3600 : 0) +
+    (match[2] ? Number(match[2]) * 60 : 0) +
+    (match[3] ? Number(match[3]) : 0);
+  return total > 0 ? total : undefined;
+}
+
+function parseYouTubeInput(input) {
+  const trimmed = String(input || "").trim();
+  if (!trimmed) return null;
+  if (YOUTUBE_ID_REGEX.test(trimmed)) return { videoId: trimmed };
+  let parsed;
+  try {
+    parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase();
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  let videoId = null;
+  if (host === "youtu.be") {
+    videoId = parts[0] || null;
+  } else if (YOUTUBE_HOSTS.has(host)) {
+    if (parsed.pathname === "/watch" || parsed.pathname === "/watch/") {
+      videoId = parsed.searchParams.get("v");
+    } else if (
+      parts.length >= 2 &&
+      ["embed", "shorts", "live", "v"].includes(parts[0])
+    ) {
+      videoId = parts[1];
+    }
+  }
+  if (!videoId || !YOUTUBE_ID_REGEX.test(videoId)) return null;
+  const startSeconds =
+    parseYouTubeTimeParam(parsed.searchParams.get("t")) ??
+    parseYouTubeTimeParam(parsed.searchParams.get("start"));
+  return startSeconds ? { videoId, startSeconds } : { videoId };
+}
+
+function updateSongVideosConfig(rootDir, artistSlug, songSlug, youtubeInput) {
+  if (!youtubeInput) return { updated: false, video: null };
+  const parsed = parseYouTubeInput(youtubeInput);
+  if (!parsed) {
+    throw new Error(`Invalid YouTube URL or video ID: "${youtubeInput}"`);
+  }
+  const configPath = path.join(rootDir, "config", "song-videos.json");
+  const current = fs.existsSync(configPath)
+    ? JSON.parse(fs.readFileSync(configPath, "utf8"))
+    : {};
+  const key = `${artistSlug}/${songSlug}`;
+  current[key] = parsed;
+  const sorted = Object.fromEntries(
+    Object.entries(current).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  atomicWrite(configPath, `${JSON.stringify(sorted, null, 2)}\n`);
+  return { updated: true, key, video: parsed };
+}
+
 function parseArgs(argv) {
   const opts = {
     url: "",
@@ -85,6 +164,7 @@ function parseArgs(argv) {
     artistName: "",
     songName: "",
     genres: [],
+    youtube: "",
     overwrite: false,
     dryRun: false,
   };
@@ -102,7 +182,8 @@ function parseArgs(argv) {
           .map((g) => g.trim())
           .filter(Boolean),
       );
-    } else if (arg === "--overwrite") opts.overwrite = true;
+    } else if (arg === "--youtube") opts.youtube = argv[++i] || "";
+    else if (arg === "--overwrite") opts.overwrite = true;
     else if (arg === "--dry-run") opts.dryRun = true;
     else if (!arg.startsWith("--") && !opts.url) opts.url = arg;
     else throw new Error(`Unknown argument: ${arg}`);
@@ -429,6 +510,12 @@ async function main() {
   atomicWrite(songPagePath, pageContent);
 
   const genreResult = updateGenresConfig(rootDir, resolvedArtistSlug, opts.genres);
+  const videoResult = updateSongVideosConfig(
+    rootDir,
+    resolvedArtistSlug,
+    songSlug,
+    opts.youtube,
+  );
 
   const { generateArtistsData } = require(path.join(rootDir, "scripts", "generate-artists-data.js"));
   const regenResult = await generateArtistsData();
@@ -443,6 +530,7 @@ async function main() {
         songPagePath: `app/artists/${resolvedArtistSlug}/${songSlug}/page.tsx`,
         artistPagePath: artistPageCreated ? `app/artists/${resolvedArtistSlug}/page.tsx` : undefined,
         genres: genreResult,
+        youtubeVideo: videoResult,
         navigationDataStatus: regenResult?.status || "unknown",
         suggestions,
       },

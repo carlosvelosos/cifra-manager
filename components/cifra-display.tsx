@@ -2,12 +2,16 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
+import { Play, Youtube } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useHighlightSettings } from "@/lib/highlight-context";
 import { useChords } from "@/lib/chords-context";
+import { useVideo } from "@/lib/video-context";
+import { getSongVideo, type SongVideoConfig } from "@/lib/song-videos";
 import type { CifraStructure, CifraPreferences } from "@/lib/types/cifra-types";
 import { TraditionalRenderer } from "@/components/renderers/traditional-renderer";
 import KeyboardNavigationIndicator from "@/components/keyboard-navigation-indicator";
+import YouTubePracticePlayer from "@/components/youtube-practice-player";
 import {
   getChordPositionsWithMissing,
   formatChordPositions,
@@ -30,6 +34,70 @@ export default function CifraDisplay({
   columnCountOverride = null,
 }: CifraDisplayProps) {
   const pathname = usePathname();
+  const routeParts = pathname.split("/").filter(Boolean);
+  const effectiveArtistSlug =
+    artistSlug ?? (routeParts[0] === "artists" ? routeParts[1] : undefined);
+  const effectiveSongSlug =
+    songSlug ?? (routeParts[0] === "artists" ? routeParts[2] : undefined);
+
+  const {
+    isPlayerOpen,
+    setIsPlayerOpen,
+    togglePlayer,
+    setCurrentSongVideo,
+  } = useVideo();
+
+  const [songVideo, setSongVideo] = React.useState<SongVideoConfig | null>(() =>
+    effectiveArtistSlug && effectiveSongSlug
+      ? getSongVideo(effectiveArtistSlug, effectiveSongSlug)
+      : null,
+  );
+
+  React.useEffect(() => {
+    const initial =
+      effectiveArtistSlug && effectiveSongSlug
+        ? getSongVideo(effectiveArtistSlug, effectiveSongSlug)
+        : null;
+    setSongVideo(initial);
+    setCurrentSongVideo(initial);
+    setIsPlayerOpen(false);
+  }, [
+    effectiveArtistSlug,
+    effectiveSongSlug,
+    setCurrentSongVideo,
+    setIsPlayerOpen,
+  ]);
+
+  // In development, load fresh video config from disk so edits via API or skill show immediately
+  React.useEffect(() => {
+    if (
+      process.env.NODE_ENV !== "development" ||
+      !effectiveArtistSlug ||
+      !effectiveSongSlug
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    fetch(
+      `/api/song-video?artistSlug=${encodeURIComponent(effectiveArtistSlug)}&songSlug=${encodeURIComponent(effectiveSongSlug)}`,
+      { cache: "no-store" },
+    )
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { video?: SongVideoConfig | null } | null) => {
+        if (!cancelled && data && "video" in data) {
+          const nextVideo = data.video ?? null;
+          setSongVideo(nextVideo);
+          setCurrentSongVideo(nextVideo);
+        }
+      })
+      .catch((error) => console.error("Failed to load song video:", error));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveArtistSlug, effectiveSongSlug, setCurrentSongVideo]);
+
   const [selectedColumnCount, setSelectedColumnCount] = React.useState<
     1 | 2 | 3 | 4 | null
   >(columnCountOverride);
@@ -69,6 +137,7 @@ export default function CifraDisplay({
       })
       .catch((error) => console.error("Failed to load song layout:", error));
   }, [artistSlug, pathname, songSlug]);
+
   // Get highlight settings from context
   const {
     tabHighlightEnabled,
@@ -200,7 +269,43 @@ export default function CifraDisplay({
     <div className="w-full p-0 min-h-screen flex flex-col">
       <Card className="flex flex-col overflow-hidden shadow-none border-none bg-transparent">
         <CardHeader>
-          <CardTitle>{title}</CardTitle>
+          <div className="flex items-start justify-between gap-3">
+            <CardTitle>{title}</CardTitle>
+            {effectiveArtistSlug &&
+              effectiveSongSlug &&
+              (songVideo || process.env.NODE_ENV === "development") && (
+                <button
+                  type="button"
+                  onClick={togglePlayer}
+                  className={`inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors ${
+                    isPlayerOpen
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : songVideo
+                        ? "bg-background hover:bg-muted text-foreground"
+                        : "bg-muted/50 hover:bg-muted text-muted-foreground"
+                  }`}
+                  title={
+                    songVideo
+                      ? isPlayerOpen
+                        ? "Hide YouTube practice player"
+                        : "Play along with YouTube"
+                      : "Link a YouTube video for this song"
+                  }
+                >
+                  {songVideo ? (
+                    <>
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>{isPlayerOpen ? "Playing" : "Play along"}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Youtube className="w-3.5 h-3.5" />
+                      <span>Add video</span>
+                    </>
+                  )}
+                </button>
+              )}
+          </div>
           {allHeaderChordNames.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1">
               {allHeaderChordNames.map((name) => {
@@ -251,6 +356,18 @@ export default function CifraDisplay({
         </CardContent>
       </Card>
       <KeyboardNavigationIndicator />
+      {effectiveArtistSlug && effectiveSongSlug && (
+        <YouTubePracticePlayer
+          title={title}
+          artistSlug={effectiveArtistSlug}
+          songSlug={effectiveSongSlug}
+          video={songVideo}
+          onVideoUpdated={(next) => {
+            setSongVideo(next);
+            setCurrentSongVideo(next);
+          }}
+        />
+      )}
     </div>
   );
 }

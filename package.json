@@ -12,6 +12,7 @@
     "test:artist-song-listing": "node tests/test-artist-song-listing.js",
     "test:song-pages-integrity": "node scripts/test-song-pages-integrity.js",
     "test:genres-integrity": "node scripts/test-genres-integrity.js",
+    "test:song-videos-integrity": "node scripts/test-song-videos-integrity.js",
     "prepare": "husky"
   },
   "dependencies": {

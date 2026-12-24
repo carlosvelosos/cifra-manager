@@ -8,6 +8,7 @@ import {
   ChevronRight,
   User,
   Music,
+  Youtube,
   Moon,
   Sun,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { useMouseActive } from "@/lib/use-mouse-active";
 import { useOnClickOutside } from "usehooks-ts";
 import { useHighlightSettings } from "@/lib/highlight-context";
 import { useChords } from "@/lib/chords-context";
+import { useVideo } from "@/lib/video-context";
 import { useTheme } from "@/lib/theme-context";
 import SongLayoutControl from "@/components/song-layout-control";
 
@@ -39,6 +41,7 @@ export default function FloatingMenu() {
     setBracketHideEnabled,
   } = useHighlightSettings();
   const { showChordsPanel, setShowChordsPanel } = useChords();
+  const { togglePlayer, embedMode, setEmbedMode } = useVideo();
   const { theme, toggleTheme } = useTheme();
   const isMouseActive = useMouseActive(2000);
   const [songs, setSongs] = useState<string[]>([]);
@@ -259,15 +262,18 @@ export default function FloatingMenu() {
         // Chords - toggle chords panel
         setShowChordsPanel(!showChordsPanel);
       } else if (index === 4) {
+        // Video - toggle YouTube practice player
+        togglePlayer();
+      } else if (index === 5) {
         // Artist page (after separator)
         router.push(`/artists/${artist}`);
-      } else if (index === 5) {
+      } else if (index === 6) {
         // Home
         router.push("/");
-      } else if (index === 6) {
+      } else if (index === 7) {
         // Settings - toggle settings menu
         setShowSettingsMenu(!showSettingsMenu);
-      } else if (index === 7) {
+      } else if (index === 8) {
         // Support - navigate to support page
         router.push("/support");
       }
@@ -290,6 +296,7 @@ export default function FloatingMenu() {
         { title: "Next", icon: ChevronRight },
         { type: "separator" as const },
         { title: "Chords", icon: Music },
+        { title: "Video", icon: Youtube },
         { title: "Artist", icon: User },
         { title: "Home", icon: Home },
         { title: "Settings", icon: Settings },
@@ -421,6 +428,44 @@ export default function FloatingMenu() {
                     )}
                   </button>
                 </div>
+              </div>
+              {/* YouTube Embed Mode */}
+              <div className="space-y-2 pb-3 border-b">
+                <div className="text-xs font-medium text-foreground mb-1">
+                  YouTube Player
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm text-muted-foreground">Embed</span>
+                  <div className="inline-flex rounded-full bg-muted p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setEmbedMode("account")}
+                      className={`px-2.5 py-0.5 text-xs rounded-full transition-colors ${
+                        embedMode === "account"
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Account
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEmbedMode("privacy")}
+                      className={`px-2.5 py-0.5 text-xs rounded-full transition-colors ${
+                        embedMode === "privacy"
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Privacy
+                    </button>
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  {embedMode === "account"
+                    ? "Uses your browser YouTube / Premium session."
+                    : "Uses youtube-nocookie.com (logged-out, no history)."}
+                </p>
               </div>
               {/* Highlight controls */}
               <div className="space-y-2 pb-3 border-b">
