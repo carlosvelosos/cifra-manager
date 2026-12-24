@@ -15,6 +15,7 @@ import {
   User,
   Search,
   Sparkles,
+  Youtube,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -47,6 +48,13 @@ export default function DocsPage() {
                 On this page
               </h3>
               <nav className="space-y-0.5 text-sm">
+                <a
+                  href="#video-setlists"
+                  className="flex items-center gap-2 py-1.5 px-2 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                >
+                  <Youtube className="w-3.5 h-3.5 flex-shrink-0 text-red-500" />
+                  <span>Video Setlists</span>
+                </a>
                 <a
                   href="#add-song-skill"
                   className="flex items-center gap-2 py-1.5 px-2 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
@@ -120,6 +128,18 @@ export default function DocsPage() {
               <h2 className="text-xl font-semibold mb-4">Quick Navigation</h2>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <a
+                  href="#video-setlists"
+                  className="p-3 rounded-lg border hover:bg-muted transition-colors"
+                >
+                  <div className="flex items-center gap-2 font-medium">
+                    <Youtube className="w-4 h-4 text-red-500" />
+                    Video Setlists
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Auto-switching chords for multi-song YouTube videos
+                  </p>
+                </a>
+                <a
                   href="#add-song-skill"
                   className="p-3 rounded-lg border hover:bg-muted transition-colors"
                 >
@@ -191,6 +211,230 @@ export default function DocsPage() {
                     Updated file organization & naming
                   </p>
                 </a>
+              </div>
+            </Card>
+            {/* Video Setlists */}
+            <Card className="p-6 mb-8" id="video-setlists">
+              <h2 className="text-2xl font-semibold mb-6 flex items-center gap-2">
+                <Youtube className="w-6 h-6 text-red-500" />
+                Video Setlists (Multi-Song Practice)
+              </h2>
+
+              <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 p-4 rounded-lg mb-6">
+                <div className="flex items-start gap-2">
+                  <Youtube className="w-5 h-5 text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-medium text-red-900 dark:text-red-100">
+                      Synced Practice for Concerts, Sessions &amp; Medleys
+                    </p>
+                    <p className="text-red-800 dark:text-red-200 text-sm mt-1">
+                      Open{" "}
+                      <Link
+                        href="/videos"
+                        className="underline font-medium hover:opacity-80"
+                      >
+                        /videos
+                      </Link>{" "}
+                      to practice along with multi-song YouTube videos. One
+                      continuous YouTube player stays mounted while chords,
+                      lyrics, and the Chords Panel switch automatically at each
+                      song&apos;s timestamp.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Practice Workspace Features */}
+              <div className="mb-8">
+                <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+                  <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm">
+                    1
+                  </span>
+                  Practice Workspace Features
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">
+                      Collapsible Docked Side Panel
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      Houses the embedded 16:9 YouTube player, transport
+                      controls (play/pause, ±5s, speed 0.5x–1x), and full
+                      clickable tracklist. Collapsing the panel (<code>B</code>)
+                      keeps the YouTube iframe mounted so audio continues
+                      uninterrupted while giving full screen width to
+                      multi-column cifras.
+                    </p>
+                  </div>
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">
+                      Auto-Follow, Lead Time &amp; Next-Up Cue
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      Automatically switches the active cifra using configurable{" "}
+                      <code>leadSeconds</code> (default <code>2s</code> early)
+                      and displays a <strong>Next up</strong> countdown banner
+                      within 10 seconds of a transition — including the upcoming
+                      song&apos;s key/capo note and opening chords.
+                    </p>
+                  </div>
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">
+                      Loop Current Song
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      Toggle <strong>Loop song</strong> (<code>L</code>) to
+                      automatically repeat the current track from its{" "}
+                      <code>startSeconds</code> to the next track&apos;s start
+                      time—ideal for drilling one song inside a long concert or
+                      pot-pourri.
+                    </p>
+                  </div>
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">
+                      Medley &amp; Live-Version Support
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      Each track supports a <code>keyNote</code> badge (e.g.{" "}
+                      <code>Capo 2</code> or <code>Video in G</code>), a
+                      performance cue <code>note</code>, optional{" "}
+                      <code>sections</code> filtering (e.g.{" "}
+                      <code>Intro, Refrão</code> for shortened medleys), and
+                      unlinked interlude segments for banter or songs not yet in
+                      your library.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 border rounded-lg p-4 bg-muted/40">
+                  <h4 className="font-medium text-sm mb-2">
+                    Video Setlist Keyboard Shortcuts
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-muted-foreground">
+                    <div>
+                      <code className="px-1.5 py-0.5 rounded bg-background border">
+                        Space
+                      </code>{" "}
+                      Play / Pause
+                    </div>
+                    <div>
+                      <code className="px-1.5 py-0.5 rounded bg-background border">
+                        ← / →
+                      </code>{" "}
+                      Seek ±5s
+                    </div>
+                    <div>
+                      <code className="px-1.5 py-0.5 rounded bg-background border">
+                        [ / ]
+                      </code>{" "}
+                      Speed down / up
+                    </div>
+                    <div>
+                      <code className="px-1.5 py-0.5 rounded bg-background border">
+                        L
+                      </code>{" "}
+                      Loop current song
+                    </div>
+                    <div>
+                      <code className="px-1.5 py-0.5 rounded bg-background border">
+                        N / P
+                      </code>{" "}
+                      Next / Prev track
+                    </div>
+                    <div>
+                      <code className="px-1.5 py-0.5 rounded bg-background border">
+                        F
+                      </code>{" "}
+                      Toggle Follow Video
+                    </div>
+                    <div>
+                      <code className="px-1.5 py-0.5 rounded bg-background border">
+                        B
+                      </code>{" "}
+                      Collapse / Expand panel
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Authoring Workflow */}
+              <div className="mb-8">
+                <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+                  <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm">
+                    2
+                  </span>
+                  Authoring: AI Skill &amp; Dev UI Editor
+                </h3>
+                <div className="space-y-4">
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">
+                      Option A — AI Agent Skill (<code>add-video-setlist</code>)
+                    </h4>
+                    <p className="text-xs text-muted-foreground mb-3">
+                      Defined in{" "}
+                      <code>.agents/skills/add-video-setlist/SKILL.md</code>.
+                      Share a multi-song YouTube URL (and optional tracklist) in
+                      chat to extract chapters, fuzzy-match songs against your
+                      library, optionally import missing songs via{" "}
+                      <code>add-song</code>, and save to{" "}
+                      <code>config/video-setlists.json</code>.
+                    </p>
+                    <div className="bg-black text-green-400 p-3 rounded-lg font-mono text-xs space-y-1 overflow-x-auto">
+                      <div>
+                        node
+                        .agents/skills/add-video-setlist/scripts/extract-chapters.mjs
+                        &quot;&lt;youtube-url&gt;&quot;
+                      </div>
+                      <div>
+                        node
+                        .agents/skills/add-video-setlist/scripts/save-video-setlist.mjs
+                        --file payload.json
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border rounded-lg p-4">
+                    <h4 className="font-semibold text-sm mb-2">
+                      Option B — In-App Dev UI Editor
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      In development mode (<code>pnpm dev</code>), create new
+                      setlists directly on{" "}
+                      <Link href="/videos" className="underline">
+                        /videos
+                      </Link>{" "}
+                      or click the <strong>Edit</strong> pencil icon inside the
+                      docked side panel on any <code>/videos/[slug]</code> page.
+                      You can stamp live timestamps with <strong>Now</strong>{" "}
+                      while watching, paste YouTube description chapters, search
+                      and link songs from your library, configure{" "}
+                      <code>keyNote</code> / <code>note</code> /{" "}
+                      <code>sections</code>, and save directly to{" "}
+                      <code>config/video-setlists.json</code> via{" "}
+                      <code>/api/video-setlists</code>.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Data Storage & Integrity */}
+              <div>
+                <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+                  <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm">
+                    3
+                  </span>
+                  Shared Song Data &amp; Integrity Check
+                </h3>
+                <p className="text-muted-foreground text-sm mb-3">
+                  Every song&apos;s raw cifra is stored in a shared JSON module
+                  at <code>data/songs/&lt;artist-slug&gt;/&lt;song-slug&gt;.json</code>{" "}
+                  and reused by both individual song pages and video setlists
+                  (configured in <code>config/video-setlists.json</code>). Verify
+                  all video setlist references with:
+                </p>
+                <div className="bg-black text-green-400 p-4 rounded-lg font-mono text-xs overflow-x-auto">
+                  pnpm run test:video-setlists-integrity
+                </div>
               </div>
             </Card>
             {/* Add Song Skill */}
@@ -697,6 +941,26 @@ export default function DocsPage() {
                         <li>• Quick reference commands</li>
                       </ul>
                     </div>
+
+                    <Link
+                      href="/videos"
+                      className="border rounded-lg p-4 hover:bg-muted transition-colors cursor-pointer"
+                    >
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <Youtube className="w-4 h-4 text-red-500" />
+                        Video Setlists
+                      </h4>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        <code>/videos</code> &amp; <code>/videos/[slug]</code> -
+                        Synced multi-song YouTube practice pages
+                      </p>
+                      <ul className="text-xs text-muted-foreground space-y-1">
+                        <li>• Collapsible docked video player + tracklist</li>
+                        <li>• Auto-switching chords &amp; lyrics by timestamp</li>
+                        <li>• Loop current song &amp; next-up countdown cue</li>
+                        <li>• Dev-mode live timestamp &amp; chapter editor</li>
+                      </ul>
+                    </Link>
 
                     <Link
                       href="/playlist"
