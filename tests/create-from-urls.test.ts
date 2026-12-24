@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { createPages } from "../lib/create-from-urls/create-service";
 import { createFileSystemPageRepository } from "../lib/create-from-urls/filesystem-repository";
-import { dedupeCreatePageRequests, extractPreContents, extractSongInfoFromUrl, escapeForTemplateLiteral } from "../lib/create-from-urls/domain";
+import { createArtistComponentName, createComponentName, dedupeCreatePageRequests, extractPreContents, extractSongInfoFromUrl, escapeForTemplateLiteral } from "../lib/create-from-urls/domain";
 import { normalizeUrls, processUrls } from "../lib/create-from-urls/process-service";
 import type { CreatePageRequest, PageRepository } from "../lib/create-from-urls/contracts";
 import { createCifraClubFetcher } from "../lib/create-from-urls/remote-fetcher";
@@ -43,6 +43,13 @@ describe("create-from-urls domain", () => {
 
   it("escapes template literal control characters", () => {
     assert.equal(escapeForTemplateLiteral("a`b\\c${d}"), "a\\`b\\\\c\\${d}");
+  });
+
+  it("generates valid component names when song or artist starts with a digit", () => {
+    assert.equal(createComponentName("12 Horas"), "Song12HorasPage");
+    assert.equal(createComponentName("Evidências"), "EvidenciasPage");
+    assert.equal(createArtistComponentName("50-cent"), "Artist50CentPage");
+    assert.equal(createArtistComponentName("panda-cantor"), "PandaCantorPage");
   });
 });
 

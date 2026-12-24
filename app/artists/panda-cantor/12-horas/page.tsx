@@ -99,7 +99,7 @@ const mainCifra =
     ? restOfCifra.join("\n\n")
     : restOfCifra.slice(0, chordsSectionIndex).join("\n\n");
 
-export default function 12HorasPage() {
+export default function Song12HorasPage() {
   const cifraStructure = convertToStructure(mainCifra || "", title || "", "https://www.cifraclub.com.br/panda-cantor/12-horas/");
   return (
     <>

@@ -98,12 +98,16 @@ export function escapeForTemplateLiteral(input: string): string {
 }
 
 export function createComponentName(songName: string): string {
-  return songName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, " ")
-    .split(" ").filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join("") + "Page";
+  const baseName = songName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, " ")
+    .split(" ").filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join("");
+  const safeName = /^\d/.test(baseName) ? `Song${baseName}` : baseName;
+  return `${safeName}Page`;
 }
 
 export function createArtistComponentName(artistSlug: string): string {
-  return artistSlug.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join("") + "Page";
+  const baseName = artistSlug.split("-").filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join("");
+  const safeName = /^\d/.test(baseName) ? `Artist${baseName}` : baseName;
+  return `${safeName}Page`;
 }
 
 export function createArtistDescription(artistDisplayName: string): string {
