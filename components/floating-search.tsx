@@ -1,18 +1,27 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import {
+  GENRES,
+  matchesGenreQuery,
+  normalizeText,
+  type GenreId,
+} from "@/lib/genres";
+import { GenreBadge } from "@/components/genre-badge";
 
 interface SearchResult {
   title: string;
   artist: string;
   href: string;
-  type: "song" | "artist";
+  type: "song" | "artist" | "genre";
+  genres?: GenreId[];
 }
 
 interface Artist {
   name: string;
   href: string;
-  songs: Array<{ title: string; href: string }>;
+  genres?: GenreId[];
+  songs: Array<{ title: string; href: string; genres?: GenreId[] }>;
 }
 
 interface ArtistSongResult {
@@ -184,36 +193,62 @@ const FloatingSearch: React.FC<FloatingSearchProps> = ({
       setIsLoading(true);
       try {
         const searchResults: SearchResult[] = [];
-        const queryLower = query.toLowerCase();
+        const queryNormalized = normalizeText(query);
+
+        // Match genre pages directly
+        GENRES.forEach((genre) => {
+          if (
+            normalizeText(genre.label).includes(queryNormalized) ||
+            normalizeText(genre.id).includes(queryNormalized)
+          ) {
+            searchResults.push({
+              title: genre.label,
+              artist: "Browse all artists & songs in this genre",
+              href: `/genres?genre=${genre.id}`,
+              type: "genre",
+              genres: [genre.id],
+            });
+          }
+        });
 
         // Search through artists
         artists.forEach((artist) => {
           const artistName = artist.name;
-          if (artistName.toLowerCase().includes(queryLower)) {
+          const artistGenres = artist.genres ?? [];
+          if (
+            normalizeText(artistName).includes(queryNormalized) ||
+            matchesGenreQuery(artistGenres, queryNormalized)
+          ) {
             searchResults.push({
               title: artistName,
               artist: "",
               href: artist.href,
               type: "artist",
+              genres: artistGenres,
             });
           }
 
           // Search through songs
           artist.songs.forEach((song) => {
             const songTitle = song.title;
-            if (songTitle.toLowerCase().includes(queryLower)) {
+            const songGenres = song.genres ?? artistGenres;
+            if (
+              normalizeText(songTitle).includes(queryNormalized) ||
+              matchesGenreQuery(songGenres, queryNormalized)
+            ) {
               searchResults.push({
                 title: songTitle,
                 artist: artistName,
                 href: song.href,
                 type: "song",
+                genres: songGenres,
               });
             }
           });
         });
 
-        // Limit to 5 results
-        setResults(searchResults.slice(0, 5));
+        // Limit to 7 results
+        setResults(searchResults.slice(0, 7));
         setShowResults(searchResults.length > 0);
       } catch (error) {
         console.error("Search failed:", error);
@@ -343,7 +378,7 @@ const FloatingSearch: React.FC<FloatingSearchProps> = ({
               onInteraction?.();
             }}
             onBlur={handleInputBlur}
-            placeholder="Buscar artista ou música..."
+            placeholder="Buscar artista, música ou gênero..."
             className="w-full px-4 py-3 pr-12 border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none text-lg transition-all duration-200"
             disabled={isSearchingExternal}
           />
@@ -410,15 +445,25 @@ const FloatingSearch: React.FC<FloatingSearchProps> = ({
                       </div>
                     )}
                   </div>
-                  <div className="ml-2 flex-shrink-0">
+                  <div className="ml-2 flex items-center gap-1.5 flex-shrink-0">
+                    {result.type !== "genre" &&
+                      result.genres?.slice(0, 2).map((genreId) => (
+                        <GenreBadge key={genreId} genreId={genreId} size="xs" />
+                      ))}
                     <span
                       className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                         result.type === "song"
                           ? "bg-green-100 text-green-800"
-                          : "bg-blue-100 text-blue-800"
+                          : result.type === "genre"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-blue-100 text-blue-800"
                       }`}
                     >
-                      {result.type === "song" ? "Música" : "Artista"}
+                      {result.type === "song"
+                        ? "Música"
+                        : result.type === "genre"
+                          ? "Gênero"
+                          : "Artista"}
                     </span>
                   </div>
                 </div>

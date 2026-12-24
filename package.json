@@ -11,6 +11,7 @@
     "test:generate-artists-idempotency": "node scripts/test-generate-artists-idempotency.js",
     "test:artist-song-listing": "node tests/test-artist-song-listing.js",
     "test:song-pages-integrity": "node scripts/test-song-pages-integrity.js",
+    "test:genres-integrity": "node scripts/test-genres-integrity.js",
     "prepare": "husky"
   },
   "dependencies": {

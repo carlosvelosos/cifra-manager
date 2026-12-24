@@ -46,7 +46,8 @@ function formatArtistName(folderName) {
     "matogrosso-e-mathias": "Matogrosso E Mathias",
     "milionario-e-jose-rico": "Milionario E Jose Rico",
     "trio-parada-dura": "Trio Parada Dura",
-    "zeze-de-camargo-e-luciano": "Zeze De Camargo E Luciano",
+    "zeze-di-camargo-e-luciano": "Zeze Di Camargo E Luciano",
+    "israel-e-rodolffo": "Israel E Rodolffo",
     "charlie-brown-jr": "Charlie Brown Jr",
     cpm22: "Cpm22",
     natiruts: "Natiruts",
@@ -58,20 +59,68 @@ function formatArtistName(folderName) {
 function buildArtistsDataFileContent(artists) {
   return `// Static artists data generated from the file system
 // This ensures the data is available even in deployed environments
+import type { GenreId } from "@/lib/genres";
 
 export interface Song {
   title: string;
   href: string;
+  genres: GenreId[];
 }
 
 export interface Artist {
   id: string;
   name: string;
   href: string;
+  genres: GenreId[];
   songs: Song[];
 }
 
 export const artistsData: Artist[] = ${JSON.stringify(artists, null, 2)};`;
+}
+
+async function loadGenresConfig() {
+  const genresConfigPath = path.join(process.cwd(), "config", "genres.json");
+  try {
+    const raw = await fs.readFile(genresConfigPath, OUTPUT_ENCODING);
+    const parsed = JSON.parse(raw);
+    const validIds = new Set(
+      Array.isArray(parsed.genres) ? parsed.genres.map((g) => g.id) : [],
+    );
+
+    const normalizeList = (list) => {
+      if (!Array.isArray(list)) return [];
+      const seen = new Set();
+      for (const item of list) {
+        if (typeof item === "string" && (validIds.size === 0 || validIds.has(item))) {
+          seen.add(item);
+        }
+      }
+      return Array.from(seen);
+    };
+
+    const artistGenres = {};
+    if (parsed.artistGenres && typeof parsed.artistGenres === "object") {
+      for (const [slug, list] of Object.entries(parsed.artistGenres)) {
+        artistGenres[slug] = normalizeList(list);
+      }
+    }
+
+    const songGenreOverrides = {};
+    if (parsed.songGenreOverrides && typeof parsed.songGenreOverrides === "object") {
+      for (const [href, list] of Object.entries(parsed.songGenreOverrides)) {
+        songGenreOverrides[href] = normalizeList(list);
+      }
+    }
+
+    return { artistGenres, songGenreOverrides };
+  } catch (error) {
+    if (!error || error.code !== "ENOENT") {
+      logScript("Warning: failed to read config/genres.json", {
+        error: error ? error.message : String(error),
+      });
+    }
+    return { artistGenres: {}, songGenreOverrides: {} };
+  }
 }
 
 async function writeFileIfChanged(outputPath, nextContent) {
@@ -125,12 +174,15 @@ async function generateArtistsData() {
   try {
     const artistsPath = path.join(process.cwd(), "app", "artists");
     logScript("Start generation", { artistsPath });
-    const artistFolders = await fs.readdir(artistsPath, {
-      withFileTypes: true,
-    });
+    const [{ artistGenres, songGenreOverrides }, artistFolders] = await Promise.all([
+      loadGenresConfig(),
+      fs.readdir(artistsPath, { withFileTypes: true }),
+    ]);
     logScript("Scanned artists directory", {
       directoryEntries: artistFolders.length,
     });
+
+    const unclassifiedArtists = [];
 
     const artists = await Promise.all(
       artistFolders
@@ -141,18 +193,29 @@ async function generateArtistsData() {
             withFileTypes: true,
           });
 
+          const resolvedArtistGenres = artistGenres[artistFolder.name] || [];
+          if (resolvedArtistGenres.length === 0) {
+            unclassifiedArtists.push(artistFolder.name);
+          }
+
           const songs = songFolders
             .filter((dirent) => dirent.isDirectory())
-            .map((songFolder) => ({
-              title: formatSongTitle(songFolder.name),
-              href: `/artists/${artistFolder.name}/${songFolder.name}`,
-            }))
+            .map((songFolder) => {
+              const href = `/artists/${artistFolder.name}/${songFolder.name}`;
+              const songGenres = songGenreOverrides[href] || resolvedArtistGenres;
+              return {
+                title: formatSongTitle(songFolder.name),
+                href,
+                genres: songGenres,
+              };
+            })
             .sort((a, b) => a.title.localeCompare(b.title));
 
           return {
             id: artistFolder.name,
             name: formatArtistName(artistFolder.name),
             href: `/artists/${artistFolder.name}`,
+            genres: resolvedArtistGenres,
             songs,
           };
         }),
@@ -160,6 +223,12 @@ async function generateArtistsData() {
 
     // Sort artists by name
     artists.sort((a, b) => a.name.localeCompare(b.name));
+    if (unclassifiedArtists.length > 0) {
+      logScript("Unclassified artists detected", {
+        count: unclassifiedArtists.length,
+        artists: unclassifiedArtists.sort(),
+      });
+    }
     logScript("Prepared artists payload", {
       artistCount: artists.length,
       songCount: artists.reduce((sum, artist) => sum + artist.songs.length, 0),

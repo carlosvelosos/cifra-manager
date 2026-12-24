@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ExternalLink, Loader2, Music } from "lucide-react";
+import { artistsData } from "@/lib/artists-data";
+import type { GenreId } from "@/lib/genres";
+import { GenrePicker } from "@/components/genre-badge";
 
 interface ProcessedUrl {
   url: string;
@@ -72,6 +75,35 @@ export default function CreateFromUrlsPage() {
   const [confirmedCreationSummary, setConfirmedCreationSummary] =
     useState<ConfirmedCreationSummary | null>(null);
   const [logLines, setLogLines] = useState<string[]>([]);
+  const [existingArtistGenres, setExistingArtistGenres] = useState<
+    Record<string, GenreId[]>
+  >(() =>
+    Object.fromEntries(
+      artistsData
+        .filter((artist) => artist.genres.length > 0)
+        .map((artist) => [artist.id, [...artist.genres]]),
+    ),
+  );
+  const [artistGenreSelections, setArtistGenreSelections] = useState<
+    Record<string, GenreId[]>
+  >({});
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/genres", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.artistGenres) {
+          setExistingArtistGenres(data.artistGenres);
+        }
+      })
+      .catch(() => {
+        // Keep static fallback
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const logToConsole = (scope: string, message: string, details?: unknown) => {
     const prefix = `[create-from-urls][client][${scope}]`;
     if (details !== undefined) {
@@ -513,6 +545,56 @@ export default function CreateFromUrlsPage() {
         `SUMMARY: Successfully created ${successCount} of ${results.length} pages`,
       );
 
+      // Persist any artist genre tags chosen during review
+      const genreUpdates: Record<string, GenreId[]> = {};
+      for (const page of pagesToCreate) {
+        const slug = page.artistSlug;
+        if (!slug) continue;
+        const selected = artistGenreSelections[slug];
+        if (selected && selected.length > 0) {
+          const prev = existingArtistGenres[slug] ?? [];
+          const changed =
+            selected.length !== prev.length ||
+            selected.some((id, idx) => prev[idx] !== id);
+          if (changed) {
+            genreUpdates[slug] = selected;
+          }
+        }
+      }
+
+      if (Object.keys(genreUpdates).length > 0) {
+        try {
+          const genreRes = await fetch("/api/genres", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: "batch",
+              artistGenres: genreUpdates,
+            }),
+          });
+          if (genreRes.ok) {
+            const genreData = await genreRes.json();
+            if (genreData?.config?.artistGenres) {
+              setExistingArtistGenres(genreData.config.artistGenres);
+            }
+            appendLog(
+              `GENRES: saved genre tags for ${Object.keys(genreUpdates).join(", ")}`,
+              "create",
+            );
+          } else {
+            appendLog(
+              `GENRES: failed to save genre tags (status=${genreRes.status})`,
+              "create",
+            );
+          }
+        } catch (genreError) {
+          appendLog(
+            `GENRES: error saving genre tags (${genreError instanceof Error ? genreError.message : "unknown"})`,
+            "create",
+          );
+        }
+      }
+
       if (navigationStatus === "written") {
         appendLog("SUMMARY: Navigation data was updated");
         appendLog(
@@ -686,6 +768,29 @@ export default function CreateFromUrlsPage() {
                           Location: /artists/{result.artistSlug}/
                           {result.songSlug}
                         </div>
+                        {result.artistSlug && (
+                          <div className="mt-2 pt-2 border-t border-gray-100">
+                            <div className="text-xs font-medium text-gray-600 mb-1">
+                              Artist Genres{" "}
+                              {!existingArtistGenres[result.artistSlug]?.length &&
+                                "(new artist — pick one or more)"}
+                              :
+                            </div>
+                            <GenrePicker
+                              selected={
+                                artistGenreSelections[result.artistSlug] ??
+                                existingArtistGenres[result.artistSlug] ??
+                                []
+                              }
+                              onChange={(next) =>
+                                setArtistGenreSelections((prev) => ({
+                                  ...prev,
+                                  [result.artistSlug!]: next,
+                                }))
+                              }
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
 

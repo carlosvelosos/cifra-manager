@@ -8,6 +8,7 @@ import { Music, Search, User, Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { artistsData } from "@/lib/artists-data";
+import { GenreBadge } from "@/components/genre-badge";
 
 interface Song {
   title: string;
@@ -42,6 +43,8 @@ function ArtistPageView({
   const [filteredSongs, setFilteredSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(!initialSongs);
   const [searchTerm, setSearchTerm] = useState("");
+  const artistGenres =
+    artistsData.find((artist) => artist.id === artistSlug)?.genres ?? [];
 
   useEffect(() => {
     if (initialSongs) {
@@ -174,6 +177,19 @@ function ArtistPageView({
           <p className="text-muted-foreground max-w-2xl mx-auto">
             {description}
           </p>
+        )}
+        {artistGenres.length > 0 && (
+          <div className="flex items-center justify-center flex-wrap gap-1.5">
+            {artistGenres.map((genreId) => (
+              <GenreBadge
+                key={genreId}
+                genreId={genreId}
+                size="sm"
+                showDot
+                href={`/genres?genre=${genreId}`}
+              />
+            ))}
+          </div>
         )}
         <div className="flex items-center justify-center space-x-4 text-sm text-muted-foreground">
           <div className="flex items-center space-x-1">

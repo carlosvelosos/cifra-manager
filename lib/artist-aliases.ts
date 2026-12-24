@@ -11,4 +11,6 @@
 export const ARTIST_ALIASES: Record<string, string> = {
   pixote: "grupo-pixote",
   "exaltasamba-musicas": "exaltasamba",
+  "zeze-de-camargo-e-luciano": "zeze-di-camargo-e-luciano",
+  "israel-rodolfo": "israel-e-rodolffo",
 };

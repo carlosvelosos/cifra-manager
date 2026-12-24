@@ -1,5 +1,6 @@
 "use client"; // Make it a client component
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -11,6 +12,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { artistsData } from "@/lib/artists-data";
+import { GENRES, type GenreId } from "@/lib/genres";
+import { GenreBadge } from "@/components/genre-badge";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -19,7 +22,23 @@ interface SidebarProps {
 
 const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
   const pathname = usePathname();
-  const artists = artistsData;
+  const [selectedGenre, setSelectedGenre] = useState<GenreId | null>(null);
+
+  const filteredArtists = useMemo(() => {
+    if (!selectedGenre) return artistsData;
+    return artistsData
+      .map((artist) => {
+        const artistHasGenre = artist.genres.includes(selectedGenre);
+        const matchingSongs = artistHasGenre
+          ? artist.songs
+          : artist.songs.filter((song) => song.genres.includes(selectedGenre));
+        if (!artistHasGenre && matchingSongs.length === 0) {
+          return null;
+        }
+        return { ...artist, songs: matchingSongs };
+      })
+      .filter((artist): artist is (typeof artistsData)[number] => artist !== null);
+  }, [selectedGenre]);
 
   const rootLink = (active: boolean) =>
     `block px-0 py-2 text-sm font-semibold uppercase tracking-wider rounded-md hover:font-bold hover:scale-110 transition-all origin-left ${
@@ -88,12 +107,40 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                       </span>
                     </AccordionTrigger>
                     <AccordionContent className="pb-0 pt-1">
+                      {/* Compact genre filter pills */}
+                      <div className="px-3 pb-2.5 pt-1 flex flex-wrap gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedGenre(null)}
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                            selectedGenre === null
+                              ? "bg-gray-900 text-white border-gray-900"
+                              : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
+                          }`}
+                        >
+                          All
+                        </button>
+                        {GENRES.map((genre) => (
+                          <GenreBadge
+                            key={genre.id}
+                            genreId={genre.id}
+                            size="xs"
+                            active={selectedGenre === genre.id}
+                            onClick={() =>
+                              setSelectedGenre((prev) =>
+                                prev === genre.id ? null : genre.id,
+                              )
+                            }
+                          />
+                        ))}
+                      </div>
+
                       <Accordion
                         type="single"
                         collapsible
                         className="border-none"
                       >
-                        {artists.map((artist) => (
+                        {filteredArtists.map((artist) => (
                           <AccordionItem
                             key={artist.id}
                             value={artist.id}
@@ -134,6 +181,17 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
+              </li>
+
+              {/* GENRES */}
+              <li>
+                <Link
+                  prefetch={false}
+                  href="/genres"
+                  className={rootLink(pathname === "/genres")}
+                >
+                  Genres
+                </Link>
               </li>
 
               {/* CHORDS */}
