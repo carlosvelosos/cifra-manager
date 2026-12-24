@@ -75,7 +75,9 @@ function GenresExplorerContent() {
   useEffect(() => {
     const param = searchParams.get("genre");
     if (param && isGenreId(param)) {
-      setSelectedGenres([param]);
+      setSelectedGenres((prev) =>
+        prev.length === 1 && prev[0] === param ? prev : [param],
+      );
       setShowUncategorizedOnly(false);
     }
   }, [searchParams]);
@@ -130,17 +132,16 @@ function GenresExplorerContent() {
 
   const toggleGenreFilter = (genreId: GenreId) => {
     setShowUncategorizedOnly(false);
-    setSelectedGenres((prev) => {
-      const next = prev.includes(genreId)
-        ? prev.filter((id) => id !== genreId)
-        : [...prev, genreId];
-      if (next.length === 1) {
-        router.replace(`/genres?genre=${next[0]}`, { scroll: false });
-      } else {
-        router.replace("/genres", { scroll: false });
-      }
-      return next;
-    });
+    const next = selectedGenres.includes(genreId)
+      ? selectedGenres.filter((id) => id !== genreId)
+      : [...selectedGenres, genreId];
+
+    setSelectedGenres(next);
+    if (next.length === 1) {
+      router.replace(`/genres?genre=${next[0]}`, { scroll: false });
+    } else {
+      router.replace("/genres", { scroll: false });
+    }
   };
 
   const clearFilters = () => {
