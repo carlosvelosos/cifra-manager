@@ -1726,6 +1726,30 @@ export const artistsData: Artist[] = [
     ]
   },
   {
+    "id": "joao-paulo-e-daniel",
+    "name": "Joao Paulo E Daniel",
+    "href": "/artists/joao-paulo-e-daniel",
+    "genres": [
+      "sertanejo"
+    ],
+    "songs": [
+      {
+        "title": "Desatino",
+        "href": "/artists/joao-paulo-e-daniel/desatino",
+        "genres": [
+          "sertanejo"
+        ]
+      },
+      {
+        "title": "Hoje Eu Sei",
+        "href": "/artists/joao-paulo-e-daniel/hoje-eu-sei",
+        "genres": [
+          "sertanejo"
+        ]
+      }
+    ]
+  },
+  {
     "id": "jorge-aragao",
     "name": "Jorge Aragao",
     "href": "/artists/jorge-aragao",

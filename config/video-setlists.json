@@ -1,1 +1,25 @@
-{}
+{
+  "bruno-rosa-thacio-desatino-hoje-eu-sei": {
+    "title": "Bruno Rosa part. Thácio - Desatino / Hoje Eu Sei (DVD Moda Que Não Sai De Moda)",
+    "videoId": "N8up_UTa1vw",
+    "kind": "medley",
+    "leadSeconds": 2,
+    "tracks": [
+      {
+        "id": "t1",
+        "startSeconds": 0,
+        "artistSlug": "joao-paulo-e-daniel",
+        "songSlug": "desatino",
+        "label": "Desatino"
+      },
+      {
+        "id": "t2",
+        "startSeconds": 129,
+        "artistSlug": "joao-paulo-e-daniel",
+        "songSlug": "hoje-eu-sei",
+        "label": "Hoje Eu Sei"
+      }
+    ],
+    "channel": "Bruno Rosa Oficial"
+  }
+}
